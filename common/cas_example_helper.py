@@ -167,6 +167,11 @@ def register_common_callbacks(udp, network_port_instance):
     # against, and the local subnet broadcast it substitutes.
     local = get_local_ipv4()
 
+    # The last peer that sent to this socket from a UDP port other than the
+    # bound one (for example a test tool on this same PC, which cannot share
+    # our port), as an (ip, port) pair. See on_send.
+    peer = [None]
+
     def on_receive(message, max_message_length, source_connection_string,
                    source_connection_string_length, destination_connection_string,
                    destination_connection_string_length, max_connection_string_length,
@@ -183,6 +188,11 @@ def register_common_callbacks(udp, network_port_instance):
         ctypes.memmove(message, datagram.message, length)
         print(f"RX {length} bytes from {datagram.from_ip}:{datagram.from_port} "
               f"(Network Port {network_port_instance})")
+        # A BACnet/IP broadcast reaches only the bound UDP port, so a tool on
+        # this host on another port would never hear the answer to its Who-Is.
+        # Remember the last such peer; on_send also unicasts to it.
+        if datagram.from_port != udp.port:
+            peer[0] = (datagram.from_ip, datagram.from_port)
         # 6-byte IPv4 connection string: 4 IP octets, then the port BIG-endian.
         octets = [int(part) for part in datagram.from_ip.split(".")]
         for i in range(4):
@@ -210,7 +220,9 @@ def register_common_callbacks(udp, network_port_instance):
         if send_network_port_instance != network_port_instance:
             return 0  # this example owns exactly one Network Port
         is_broadcast = bool(broadcast)
+        stringless = False
         if not connection_string or connection_string_length == 0:
+            stringless = True
             to_ip, to_port = local.broadcast, udp.port
             is_broadcast = True
         elif connection_string_length < 6:
@@ -223,6 +235,16 @@ def register_common_callbacks(udp, network_port_instance):
         sent = udp.send(ctypes.string_at(message, message_length), to_ip, to_port)
         print(f"TX {sent} bytes to {to_ip}:{to_port}{' (broadcast)' if is_broadcast else ''} "
               f"(Network Port {send_network_port_instance})")
+        # Stack 6.x (1e7dffe2b) leaves the address of a broadcast it chooses
+        # itself (the I-Am answering a Who-Is, I-Have, I-Am-Router-To-Network,
+        # Network-Number-Is) to the host, and it went to the subnet broadcast
+        # above. That reaches only the bound UDP port, so also send the same
+        # frame unicast to the last peer that was on another port.
+        if stringless and peer[0] is not None:
+            peer_ip, peer_port = peer[0]
+            peer_sent = udp.send(ctypes.string_at(message, message_length), peer_ip, peer_port)
+            print(f"TX {peer_sent} bytes to {peer_ip}:{peer_port} (peer on another port) "
+                  f"(Network Port {send_network_port_instance})")
         return sent
 
     # CASBACnetTime: int64 seconds since the UNIX epoch.

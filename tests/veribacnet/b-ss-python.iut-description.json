@@ -38,7 +38,7 @@
   "discovered": {
     "capturedAt": "2026-10-22T11:15:51.921Z",
     "readDeviceProperties": {
-      "applicationSoftwareVersion": "1.2.0",
+      "applicationSoftwareVersion": "1.2.1",
       "firmwareRevision": "6.0.23.0",
       "modelName": "CAS BACnet Stack Example - B-SS",
       "objectName": "Chipkin Example B-SS",
@@ -57,7 +57,7 @@
     ]
   },
   "identity": {
-    "applicationSoftwareVersion": "1.2.0",
+    "applicationSoftwareVersion": "1.2.1",
     "deviceInstance": 389001,
     "firmwareRevision": "6.0.23.0",
     "modelName": "CAS BACnet Stack Example - B-SS",

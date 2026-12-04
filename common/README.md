@@ -40,7 +40,7 @@ import CASBACnetStackAdapterBindings as bacnet
 from common.simple_udp import SimpleUDP
 from common import cas_example_helper as helper
 
-bacnet.bind(ctypes.CDLL(library_path))  # main.py: the run directory, then <submodule>/bin
+bacnet.bind(ctypes.CDLL(library_path))  # main.py: the run directory, then <submodule>/dist
 # (not found: helper.print_missing_stack_library(libname, folders); exit 1)
 if helper.handle_help_and_version_args(sys.argv, APP_NAME, APP_VERSION):
     sys.exit(0)

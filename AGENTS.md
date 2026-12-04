@@ -52,7 +52,7 @@ can learn from and copy-paste. Favour clarity over cleverness.
     part of the licensed stack. If it is missing something, put the smallest
     marked workaround in this repository's own code and report it as an
     adapter defect.
-  - `bin/` - where the stack library is built (`CASBACnetStack_x64_Release.dll`
+  - `dist/` - where the stack library is installed (`CASBACnetStack_x64_Release.dll`
     / `libCASBACnetStack_x64_Release.so`) and where `main.py` loads it from.
 
 The `PROFILE-TABLE` block in README.md is generated from the example-series
@@ -61,7 +61,7 @@ repository's `docs/profile-table.md`. Edit it there, not here.
 ## Build
 
 No build step for Python. The stack library is built once from the submodule
-into its `bin/` (README.md "Build the CAS BACnet Stack library"):
+into its `dist/` (README.md "Build the CAS BACnet Stack library"):
 
 ```bash
 git submodule update --init --recursive
@@ -74,7 +74,7 @@ python -m py_compile main.py common/*.py tests/*.py
 
 CMake is the stack's only build: it no longer has `projects/msvs/` or
 `projects/linux/` (removed before `6.x` @ `29b83de6`). `cmake --install` puts
-the library in the submodule's `bin/`, where `main.py` loads it from. Always a
+the library in the submodule's `dist/`, where `main.py` loads it from. Always a
 customer-interface build, never the test-tool library.
 
 **The stack binary is never committed and never released.** `.gitignore`
@@ -112,7 +112,7 @@ it).
   `BACnetStack_RegisterCallbackSetProperty*` call.
 - **Explicit library load**, like the C++ `LoadBACnetFunctions()`:
   `main()`'s `load_cas_bacnet_stack()` looks in the run directory (the folder of
-  `main.py`), then `submodules/cas-bacnet-stack/bin/`, does `ctypes.CDLL` +
+  `main.py`), then `submodules/cas-bacnet-stack/dist/`, does `ctypes.CDLL` +
   `bind()` before any `BACnetStack_*` call. Nothing imports or loads the stack
   at module import time. Without it (or if `ctypes` cannot load it) the example
   prints the series' missing-library message

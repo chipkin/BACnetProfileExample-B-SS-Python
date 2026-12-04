@@ -43,7 +43,7 @@
 # (nothing of it is copied into this repository), which means:
 #
 #   - an EXPLICIT load step, like the C++ edition's LoadBACnetFunctions():
-#     `ctypes.CDLL(<run directory or submodule bin>/<libname>)` then
+#     `ctypes.CDLL(<run directory or submodule dist>/<libname>)` then
 #     `bind(library)`, both before any BACnetStack_* call (see "Load the CAS
 #     BACnet Stack" below). Without the library the example prints why and
 #     exits 1.
@@ -99,7 +99,7 @@ import time
 REPOSITORY = os.path.dirname(os.path.abspath(__file__))
 CAS_BACNET_STACK = os.path.join(REPOSITORY, "submodules", "cas-bacnet-stack")
 ADAPTER_DIRECTORIES = [REPOSITORY, os.path.join(CAS_BACNET_STACK, "adapters", "python")]
-LIBRARY_DIRECTORIES = [REPOSITORY, os.path.join(CAS_BACNET_STACK, "bin")]
+LIBRARY_DIRECTORIES = [REPOSITORY, os.path.join(CAS_BACNET_STACK, "dist")]
 sys.path[:0] = [d for d in ADAPTER_DIRECTORIES if d not in sys.path]
 
 # Show print() output immediately, even when stdout is redirected to a file or
@@ -629,7 +629,7 @@ def main(argv):
     # Required before any other BACnetStack_* call, like the C++ edition's
     # LoadBACnetFunctions(). The library is looked for in the run directory
     # (the folder that holds main.py), then in a development checkout's
-    # submodules/cas-bacnet-stack/bin/, where building the stack puts it
+    # submodules/cas-bacnet-stack/dist/, where building the stack puts it
     # (README.md "Build the CAS BACnet Stack library"). A release of this
     # example does not include it: it is a separately licensed product.
     missing = load_cas_bacnet_stack()

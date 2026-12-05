@@ -57,6 +57,9 @@ and this project adheres to
   instead of citing issue numbers, in its comments and check messages.
 - **TODO.md** no longer has a section about an internal test tool, and names a
   stack issue without a link the reader cannot open.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step's comment no longer uses
+  internal terms.
 
 ### Fixed
 

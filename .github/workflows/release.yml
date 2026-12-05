@@ -60,6 +60,9 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.CAS_STACK_PAT || github.token }}
+          # Don't leave the token in .git/config: the job then builds and runs
+          # the pull request's code, which could read it.
+          persist-credentials: false
 
       - name: Stack commit (recorded in metrics.json)
         id: stack
@@ -139,8 +142,8 @@ jobs:
           cat "${{ matrix.metrics }}"
           { echo '### metrics (${{ matrix.os }})'; echo '```json'; cat "${{ matrix.metrics }}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      # The Wire Tests: a Python client (the Peer) discovers the sensor, reads it following
-      # the sensor Simulation, and drives its Failure Modes (tests/README.md). Python 3
+      # The Wire Tests: a Python client discovers the sensor, reads it following
+      # the sensor Simulation, and drives its failure cases (tests/README.md). Python 3
       # standard library only.
       - name: Wire Tests
         if: runner.os == 'Linux'

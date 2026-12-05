@@ -20,6 +20,11 @@
 # automatically by the stack) and announces itself with an unsolicited I-Am on
 # start-up.
 #
+# ONE EXTRA, NOT REQUIRED BY B-SS. The example also executes
+# DeviceCommunicationControl (DM-DCC-B, section 4): a management station can
+# tell it to stop and resume initiating messages. A B-SS does not have to; drop
+# section 4 and the lines in main() that name it if yours does not.
+#
 # THE SENSOR SIMULATION. This example has no real sensor, so section 2 below
 # simulates one: the temperature ramps up and down, the binary input toggles
 # and the multi-state input steps through its states, all on a timer. It is not
@@ -32,8 +37,8 @@
 #
 # A B-SS does NOT require WriteProperty, COV, alarms/events, scheduling, or
 # trending - so this example deliberately does NOT enable any of those. That is
-# the whole point of a profile example: implement exactly what the profile
-# asks for, nothing more.
+# the whole point of a profile example: implement what the profile asks for,
+# and mark the one extra (above) as an extra.
 #
 # This is the Python edition of BACnetProfileExample-B-SS-CPP: same objects,
 # same names, same section layout. It talks to the native CAS BACnet Stack
@@ -63,7 +68,7 @@
 #
 # Interactive keys (handled by the shared helper): h = help, q = quit,
 # up/down = nudge the simulated Analog Input 1 reading by +/-1.1. Command line:
-# --port <n>, --deviceID <n>, --deviceName <text>.
+# --port <n>, --deviceID <n>, --deviceName <text>, --dcc-password <string>.
 #
 # All the UDP/stack plumbing lives in common/ so this file can stay focused on
 # the BACnet logic.
@@ -155,6 +160,16 @@ VENDOR_NAME = "Chipkin Automation Systems"
 MODEL_NAME = "CAS BACnet Stack Example - B-SS"
 g_firmware_revision = ""
 
+# DeviceCommunicationControl password (section 4). A management station may
+# include a password with a DeviceCommunicationControl request; the device
+# accepts the command only if it matches. Empty = accept any request (no
+# password required). The default is empty; `--dcc-password <string>` sets it
+# at start-up (main() below). It crosses the wire in PLAINTEXT - a guard
+# against accidents, not a security boundary. In your product, set it from
+# your own configuration.
+DEFAULT_DCC_PASSWORD = ""  # "" = no password required
+g_dcc_password = DEFAULT_DCC_PASSWORD
+
 # The sensor objects (all instance 1) and their colour names.
 ANALOG_INPUT_INSTANCE = 1       # "Bronze"
 BINARY_INPUT_INSTANCE = 1       # "Emerald"
@@ -196,7 +211,7 @@ g_analog_input_1_reliability = RELIABILITY_NO_FAULT_DETECTED
 udp = SimpleUDP()
 bacnet = None  # the stack's ctypes bindings, once load_cas_bacnet_stack() has bound the library
 
-# The ctypes wrappers of the section 3 callbacks, kept alive for the life of
+# The ctypes wrappers of the section 3 and 4 callbacks, kept alive for the life of
 # the process. ctypes keeps no reference of its own to a CFUNCTYPE wrapper, so
 # one held only by a local would be freed, and the stack's next call into it
 # would crash. main() fills this list when it registers the callbacks.
@@ -514,7 +529,115 @@ def get_property_character_string(device_instance, object_type, object_instance,
 
 
 # -----------------------------------------------------------------------------
-# 4. main(): load the stack, create the device and its objects, then run it
+# 4. DeviceCommunicationControl: a password-checked "stop talking"
+#    (DM-DCC-B, an extra - B-SS does not require it)
+#    https://bacnetstack.com/documentation/using-the-stack/device-communication-control/
+#
+# A management station sends DeviceCommunicationControl to tell a device to
+# stop or resume initiating messages - useful to quiet a noisy device during
+# commissioning. The CAS BACnet Stack runs the enable/disable state machine
+# (and the optional re-enable timer); this callback checks the optional
+# password and tells the application what was asked.
+#
+#   enable_disable: 0 = enable (resume), 1 = disable (stop initiating AND
+#                   responding), 2 = disable-initiation (keep responding).
+#   use_time_duration/time_duration: if set, the device auto-re-enables after
+#                   time_duration minutes. The stack handles that timer.
+#
+# Return True to accept. On a False return, set error_code[0] to the error you
+# mean, on every path. DeviceCommunicationControl sends
+# optional-functionality-not-supported and service-request-denied as SERVICES
+# errors, and any other code as SECURITY / password-failure.
+#
+# NOTE (Protocol_Revision >= 20): the plain "disable" value (1) is DEPRECATED.
+# Even if this callback accepts it, the stack rejects the request with
+# service-request-denied - the standard now expects "disable-initiation" (2)
+# (the device keeps answering reads but stops initiating). So at revision 30
+# only enable (0) and disable-initiation (2) actually take effect.
+# -----------------------------------------------------------------------------
+DCC_ENABLE = 0
+DCC_DISABLE = 1
+DCC_DISABLE_INITIATION = 2
+
+# Not in common/'s constants - defined here. SERVICE_DEVICE_COMMUNICATION_CONTROL
+# is a Services_Supported bit number, like the SERVICE_* constants there.
+SERVICE_DEVICE_COMMUNICATION_CONTROL = 17
+ERROR_CODE_PASSWORD_FAILURE = 26
+ERROR_CODE_OPTIONAL_FUNCTIONALITY_NOT_SUPPORTED = 45
+
+
+def password_matches(received_password, required_password):
+    """The password check, the same rule as the C++ edition's
+    CASExampleHelper::PasswordMatches(): an empty required password accepts
+    any request; otherwise the lengths must match, then every byte (the
+    received octets against the required password's UTF-8 bytes - never as
+    decoded strings). The loop does not stop at the first wrong byte, but do
+    not read that as a security measure: the password crosses the wire in
+    plaintext."""
+    required = required_password.encode("utf-8")
+    if not required:
+        return True  # no password required
+    if len(received_password) != len(required):
+        return False
+    difference = 0
+    for received_byte, required_byte in zip(received_password, required):
+        difference |= received_byte ^ required_byte
+    return difference == 0
+
+
+def device_communication_control(device_instance, enable_disable, password, password_length,
+                                 use_time_duration, time_duration, error_code):
+    if device_instance != g_device_instance:
+        # Not our device. Set error_code[0] on every False return (section 4 header).
+        error_code[0] = ERROR_CODE_OPTIONAL_FUNCTIONALITY_NOT_SUPPORTED
+        return False
+    # The password arrives as password_length octets (no password: NULL, length 0).
+    received_password = ctypes.string_at(password, password_length) if password_length else b""
+    # The password crosses the wire in plaintext: a guard against accidents, not security.
+    if not password_matches(received_password, g_dcc_password):
+        # password-failure: the stack pairs it with Error Class SECURITY (cl. 16.1.1.3.1).
+        print("DeviceCommunicationControl: REJECTED (password failure)")
+        error_code[0] = ERROR_CODE_PASSWORD_FAILURE
+        return False
+
+    # NOTE: the stack applies the deprecation rule AFTER this callback. For the
+    # deprecated plain "disable" (1) it overrides our acceptance and answers
+    # service-request-denied - so the line we print for that case reflects the
+    # request received, not a state the device entered.
+    action = {
+        DCC_ENABLE: "enable (resume communication)",
+        DCC_DISABLE: "disable (1) - DEPRECATED, the stack will reject this",
+        DCC_DISABLE_INITIATION: "disable-initiation (keep responding)",
+    }.get(enable_disable, "unknown")
+    if use_time_duration:
+        print(f"DeviceCommunicationControl: {action} for {time_duration} minute(s)")
+    else:
+        print(f"DeviceCommunicationControl: {action} (indefinitely)")
+    # Accept. Nothing to write to error_code on the success path.
+    return True
+
+
+def parse_dcc_password_arg(argv, default_password):
+    """--dcc-password <string>: the password DeviceCommunicationControl
+    requires (common/ has no password helper, so this example reads it)."""
+    for i in range(1, len(argv) - 1):
+        if argv[i] == "--dcc-password":
+            return argv[i + 1]
+    return default_password
+
+
+def print_example_options():
+    """The --help text for the option this example reads itself (the shared
+    helper lists --help, --version, --deviceID, --deviceName and --port)."""
+    print("This example's own option:")
+    print("  --dcc-password <string>")
+    print("                    The password DeviceCommunicationControl requires.")
+    print("                    Default \"\" (no password required). It crosses the")
+    print("                    wire in plaintext: a guard against accidents, not security.")
+
+
+# -----------------------------------------------------------------------------
+# 5. main(): load the stack, create the device and its objects, then run it
 # -----------------------------------------------------------------------------
 
 # The stack library's file name when the adapter (which names it) is not there
@@ -553,7 +676,7 @@ def load_cas_bacnet_stack():
 
 def main(argv):
     global g_device_instance, g_device_name, g_bacnet_ip_udp_port, g_analog_input_1_value
-    global g_firmware_revision, g_sensor_fault_file
+    global g_firmware_revision, g_sensor_fault_file, g_dcc_password
 
     # --- Load the CAS BACnet Stack -------------------------------------------
     # Required before any other BACnetStack_* call. The library is looked for
@@ -568,8 +691,12 @@ def main(argv):
     # --help / --version print and exit, so handle them before we bind a socket.
     # They work without the stack (the banner then says it is not loaded).
     # show_device_name_cli_option: --help lists --deviceName, which this
-    # example reads.
+    # example reads. The help lists exactly the options this example reads:
+    # the shared ones (with --deviceName), then --dcc-password (section 4).
     if helper.handle_help_and_version_args(argv, APP_NAME, APP_VERSION, show_device_name_cli_option=True):
+        if any(argument in ("--help", "-h", "/?") for argument in argv[1:]):
+            print()
+            print_example_options()
         return 0
     if missing is not None:
         helper.print_missing_stack_library(*missing)
@@ -584,7 +711,11 @@ def main(argv):
     port = helper.parse_port_arg(argv, 47808)
     g_device_instance = helper.parse_device_id_arg(argv, g_device_instance)
     g_device_name = helper.parse_device_name_arg(argv, DEVICE_NAME)
+    g_dcc_password = parse_dcc_password_arg(argv, DEFAULT_DCC_PASSWORD)
     helper.print_version(APP_NAME, APP_VERSION)
+    if g_dcc_password:
+        # Say THAT a password is set, never what it is.
+        print("FYI: DeviceCommunicationControl requires a password (--dcc-password).")
 
     # --- Bind the BACnet/IP socket -----------------------------------------
     if not helper.setup_udp(udp, port, NETWORK_PORT_INSTANCE):
@@ -602,7 +733,8 @@ def main(argv):
     # identifies a link by its Network Port INSTANCE, so the transport
     # callbacks and the start-up I-Am name the one added below).
     helper.register_common_callbacks(udp, NETWORK_PORT_INSTANCE)
-    # The property callbacks are specific to this example (section 3).
+    # The property callbacks (section 3) and the DeviceCommunicationControl
+    # callback (section 4) are specific to this example.
     # https://bacnetstack.com/documentation/api-reference/property-callbacks/
     # Each Python function is wrapped in the matching ctypes.CFUNCTYPE, and
     # the wrapper is kept in g_property_callbacks for the life of the process.
@@ -619,6 +751,9 @@ def main(argv):
          bacnet.FPCallbackGetPropertyBool(get_property_bool)),
         (bacnet.BACnetStack_RegisterCallbackGetPropertyOctetString,
          bacnet.FPCallbackGetPropertyOctetString(get_property_octet_string)),
+        # DeviceCommunicationControl (section 4) - the extra, DM-DCC-B.
+        (bacnet.BACnetStack_RegisterCallbackDeviceCommunicationControl,
+         bacnet.FPCallbackDeviceCommunicationControl(device_communication_control)),
     ]
     for register, callback in property_callbacks:
         g_property_callbacks.append(callback)  # kept alive for the life of the process
@@ -653,6 +788,13 @@ def main(argv):
             bacnet.BACnetStack_SetServiceEnabled(g_device_instance, c.SERVICE_WHO_HAS, True) and
             bacnet.BACnetStack_SetServiceEnabled(g_device_instance, c.SERVICE_I_HAVE, True)):
         print("Error: Failed to enable the discovery services (Who-Is/I-Am, Who-Has/I-Have).")
+        return 1
+
+    # DeviceCommunicationControl (DM-DCC-B) - the one extra, not required by
+    # B-SS. Without this the request is rejected as unrecognized-service, even
+    # with the callback registered above.
+    if not bacnet.BACnetStack_SetServiceEnabled(g_device_instance, SERVICE_DEVICE_COMMUNICATION_CONTROL, True):
+        print("Error: Failed to enable the DeviceCommunicationControl service.")
         return 1
 
     # --- Add the read-only sensor objects -----------------------------------

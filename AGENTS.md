@@ -8,7 +8,8 @@ Guidance for AI coding agents working in this repository. See
 
 A **tutorial** Python example that implements the BACnet **B-SS** (Smart
 Sensor) profile using the CAS BACnet Stack through `ctypes`: a minimal,
-**read-only** BACnet/IP device (DS-RP-B, DM-DDB-B, DM-DOB-B) whose readings
+**read-only** BACnet/IP device (DS-RP-B, DM-DDB-B, DM-DOB-B, plus DM-DCC-B as
+a marked extra) whose readings
 follow a sensor **simulation** and which reports a broken sensor as a fault.
 It is one of a series - one git repo per BACnet profile and language - and the
 **faithful Python translation of `BACnetProfileExample-B-SS-CPP`**: same
@@ -19,9 +20,10 @@ can learn from and copy-paste. Favour clarity over cleverness.
 
 ## Layout
 
-- `main.py` - the whole application, four numbered sections like `main.cpp`
+- `main.py` - the whole application, five numbered sections like `main.cpp`
   (1 configuration, 2 the sensor simulation, 3 the `get_property_*` callbacks,
-  4 `main()`).
+  4 DeviceCommunicationControl, 5 `main()`). A B-SS registers no `Set*`
+  callback; the DeviceCommunicationControl handler (section 4) is the one extra.
 - `common/` - the shared Python helper (`simple_udp.py`,
   `cas_example_helper.py`, `cas_bacnet_stack_example_constants.py`), vendored
   in, with its own version (`COMMON_VERSION`) and `common/CHANGELOG.md`. It is
@@ -89,7 +91,7 @@ No dependencies beyond the Python standard library - do not add a
 ## Run
 
 ```bash
-python main.py [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]   # python3 on Linux
+python main.py [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>]   # python3 on Linux
 python main.py --version
 ```
 
@@ -103,6 +105,11 @@ it).
   id 389; Protocol_Revision 30 (the stack's).
 - Implement **only** what the B-SS profile requires - but expose **every
   required property** of each object.
+  The one exception is DM-DCC-B (DeviceCommunicationControl, `main.py`
+  section 4), an extra every example in the series carries; README and PICS
+  mark it "not required by B-SS". `--dcc-password` is read in `main.py`
+  (the Python `common/` has no password helper), and so is its `--help` text,
+  printed after the shared help.
 - The sensor readings come from the **simulation** in `main.py` section 2
   (`sensor_simulation_tick()`); it is not BACnet code, and the README says so.
   Its broken-wire hook is test-only
@@ -126,8 +133,9 @@ it).
   read is wrong (the `State_Text` branch).
 - **Callbacks must be rooted.** Every `ctypes.CFUNCTYPE` object passed to a
   `BACnetStack_RegisterCallback*` call is appended to a module-level list first
-  (`main.py`'s `g_property_callbacks`; `common/`'s own private list for the
-  transport callbacks) - never held only by a local.
+  (`main.py`'s `g_property_callbacks`, the DeviceCommunicationControl
+  callback included; `common/`'s own private list for the transport
+  callbacks) - never held only by a local.
   CPython frees an unrooted one at once, and the next call into it crashes.
 - **The stack is single-threaded.** Nothing calls a `BACnetStack_*` function or
   touches the UDP socket from another thread. (`common/`'s piped-stdin reader
@@ -145,7 +153,7 @@ it).
 1. `python -m py_compile main.py common/*.py tests/*.py`.
 2. The Wire Tests (README "Wire Tests"):
    `python tests/run_wire_tests.py --port <n>` - discovery, the readings
-   following the simulation, and the failure modes. It must end
+   following the simulation, the failure modes, and DeviceCommunicationControl. It must end
    `ALL WIRE TESTS PASSED`. A new check must fail with its feature removed
    (tests/README.md has the mutation tables).
 3. If you changed the objects or their properties, update `docs/objects.json`

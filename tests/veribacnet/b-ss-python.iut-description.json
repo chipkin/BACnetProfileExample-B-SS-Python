@@ -12,11 +12,13 @@
     "segmentation": "both",
     "servicesExecuted": [
       "readProperty",
+      "deviceCommunicationControl",
       "whoHas",
       "whoIs"
     ],
     "servicesSupported": [
       "readProperty",
+      "deviceCommunicationControl",
       "iAm",
       "iHave",
       "whoHas",
@@ -28,10 +30,12 @@
     "bibbs": [
       "DS-RP-B",
       "DM-DDB-B",
-      "DM-DOB-B"
+      "DM-DOB-B",
+      "DM-DCC-B"
     ],
     "options": {
-      "4.2::Contains Octet String property values": "Network Port 1 IP_Address, IP_Subnet_Mask, IP_Default_Gateway and MAC_Address (OCTET STRING) are readable: main.py serves the first three through get_property_octet_string, the stack serves MAC_Address, docs/PICS.md section 7 says every listed BACnet/IP property reads as a value, and the EPICS captures them."
+      "4.2::Contains Octet String property values": "Network Port 1 IP_Address, IP_Subnet_Mask, IP_Default_Gateway and MAC_Address (OCTET STRING) are readable: main.py serves the first three through get_property_octet_string, the stack serves MAC_Address, docs/PICS.md section 7 says every listed BACnet/IP property reads as a value, and the EPICS captures them.",
+      "8.14::Supports receiving a DeviceCommunicationControl service request with an indefinite duration": "main.py device_communication_control() accepts a request without Time_Duration (use_time_duration False: \"indefinitely\")."
     },
     "source": "operator"
   },

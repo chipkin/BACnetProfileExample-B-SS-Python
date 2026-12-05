@@ -115,13 +115,12 @@ set `Reliability` from your hardware's own diagnostics.
 
 ## What this example supports
 
-The example implements exactly the capabilities below - and nothing more,
-which is the point of a profile example.
+The example implements the capabilities below: what the B-SS profile requires,
+plus one extra, marked as such, that the profile does not require.
 
 ### BIBBs (BACnet Interoperability Building Blocks)
 
-These three are what the B-SS profile requires, and they are what this example
-implements. DS-RP-B is the profile's defining BIBB; the two DM BIBBs make the
+The first three are what the B-SS profile requires. DS-RP-B is the profile's defining BIBB; the two DM BIBBs make the
 device discoverable.
 
 | BIBB | Description | Supported |
@@ -129,6 +128,13 @@ device discoverable.
 | [DS-RP-B](https://bacnetstack.com/documentation/bibbs/ds-rp-b/) | Data Sharing - ReadProperty - B | ✅ |
 | [DM-DDB-B](https://bacnetstack.com/documentation/bibbs/dm-ddb-b/) | Device Management - Dynamic Device Binding - B | ✅ |
 | [DM-DOB-B](https://bacnetstack.com/documentation/bibbs/dm-dob-b/) | Device Management - Dynamic Object Binding - B | ✅ |
+| [DM-DCC-B](https://bacnetstack.com/documentation/bibbs/dm-dcc-b/) | Device Management - DeviceCommunicationControl - B (extra, not required by B-SS) | ✅ |
+
+The extra, DM-DCC-B, lets a management station tell the device to stop and
+resume initiating messages
+([DeviceCommunicationControl](https://bacnetstack.com/documentation/using-the-stack/device-communication-control/)).
+A B-SS does not have to support it. Section 4 of [`main.py`](main.py) is
+all of it, so you can drop it if your device does not want it.
 
 ### Services (executed / B-side)
 
@@ -137,6 +143,7 @@ device discoverable.
 | ReadProperty | Responds to property reads (DS-RP-B). |
 | Who-Is / I-Am | Answers Who-Is with I-Am, and broadcasts an I-Am on start-up (DM-DDB-B). |
 | Who-Has / I-Have | Answers Who-Has with I-Have (DM-DOB-B). |
+| DeviceCommunicationControl | Stops/resumes initiating messages, with an optional password (DM-DCC-B, extra). |
 
 ### Object types
 
@@ -365,6 +372,7 @@ firewall. To use a different port, pass `--port` (see below).
 | `--port <n>` | `47808` | UDP port to listen on (BACnet/IP), 1..65535. An invalid value prints a warning and the default is used. |
 | `--deviceID <n>` | `389001` | The device's BACnet instance number, 0..4194302 (BACnet requires this to be configurable). An invalid value prints a warning and the default is used. |
 | `--deviceName <text>` | `Chipkin Example B-SS` | The Device object's `Object_Name`, 1..255 bytes, no control characters. It must be unique across the BACnet internetwork, so give every unit its own (BACnet requires it to be configurable, like the instance). An invalid value prints a warning and keeps the default. |
+| `--dcc-password <string>` | `""` (none) | The password DeviceCommunicationControl requires. Empty accepts any request. It crosses the wire in plaintext: a guard against accidents, not security. |
 | `--help`, `-h` | - | Show usage and exit. |
 | `--version` | - | Print the example, stack, and `common/` helper versions, then exit. |
 
@@ -414,6 +422,10 @@ Use a BACnet client such as the
    readable.
 5. **Confirm the profile boundary** - a **WriteProperty** to any object is
    rejected. That is correct: a B-SS Smart Sensor is read-only.
+6. **DeviceCommunicationControl** (the extra) `disable-initiation` -> accepted;
+   the device still answers reads. (The plain `disable` is answered
+   `service-request-denied` at Protocol_Revision >= 20 - a deprecation the
+   stack applies, not a quirk of this example.)
 
 For a property-by-property review against the conformance statement, see
 [TUTORIAL.md](TUTORIAL.md).
@@ -434,6 +446,7 @@ port reads (it has no `--xml`).
 | `configuration_test.py` | The Device's identity is configurable at start-up: with `--deviceID 389901 --deviceName "Chipkin Example B-SS Unit 2"`, Who-Is, ReadProperty `Object_Name` and Who-Has by name all see the configured instance and name (and 389001 is gone); without them, the defaults; an empty or 256-byte name keeps the default with a warning, a 255-byte one is kept whole. `--help` lists exactly the options the example reads. |
 | `sensing_test.py` | **What a B-SS is for.** Reads the three sensors again and again for 12 s; the readings follow the simulation (0.5 C steps, a toggle every 3 s, states in order). Fails against a sensor that serves constants. |
 | `failure_modes_test.py` | **When it fails.** Breaks the simulated sensor wire: `Reliability` `open-loop`, `Status_Flags` FAULT, a frozen reading; repairs it: all clear, the reading moves. Then the errors for an unknown object / property / array index, and the Reject for a WriteProperty. |
+| `dcc_test.py` | **The extra, DM-DCC-B.** Started with `--dcc-password`: a wrong or missing password is refused with `password-failure`, the deprecated `disable` with `service-request-denied`; `disable-initiation` and `enable` with the right password are accepted, and the sensor keeps answering reads and Who-Is. Started without it, no password is needed. |
 
 With the stack library built (above), run them all:
 

@@ -28,7 +28,8 @@ the CAS BACnet Stack. It presents three sensor objects (Analog Input, Binary
 Input, Multi-State Input) whose readings follow a sensor Simulation, answers
 ReadProperty for every required property of every object, reports a broken
 sensor through Analog Input 1's Reliability and the FAULT bit of Status_Flags,
-and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for
+and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It also executes
+DeviceCommunicationControl, an extra B-SS does not require. It is a tutorial for
 implementers of the B-SS profile.
 
 ## 2. BACnet standardized device profile (Annex L)
@@ -46,11 +47,12 @@ superset of B-GENERAL's, a conformant B-SS device also satisfies **B-GENERAL**
 | DS-RP-B | Data Sharing - ReadProperty - B |
 | DM-DDB-B | Device Management - Dynamic Device Binding - B |
 | DM-DOB-B | Device Management - Dynamic Object Binding - B |
+| DM-DCC-B | Device Management - DeviceCommunicationControl - B (supported; extra, not required by B-SS) |
 
 No other BIBBs are supported. In particular this device does **not** support
 DS-WP-B (WriteProperty), DS-RPM-B (ReadPropertyMultiple), DS-COV-B, any alarm
 and event (AE-*) BIBB, scheduling (SCHED-*), trending (T-*), or
-DM-DCC-B (DeviceCommunicationControl).
+DM-RD-B (ReinitializeDevice).
 
 ## 4. Application services supported
 
@@ -61,6 +63,7 @@ DM-DCC-B (DeviceCommunicationControl).
 | I-Am | **yes** | - |
 | Who-Has | no | **yes** |
 | I-Have | **yes** | - |
+| DeviceCommunicationControl (extra, not required by B-SS) | no | **yes** - with an optional password, set at start-up with `--dcc-password` (none by default). The deprecated DISABLE is refused with `service-request-denied`. |
 
 An unsolicited I-Am is broadcast to the local subnet at start-up, as well as in
 response to Who-Is.

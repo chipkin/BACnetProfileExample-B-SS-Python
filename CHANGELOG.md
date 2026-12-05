@@ -12,6 +12,39 @@ and this project adheres to
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
 - The stack library is now found in the submodule's `dist/` folder, where 6.1.2's `cmake --install` puts it (it was `bin/`). The CI workflow, the run-time search and the build instructions all use `dist/`.
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, the new-device checklist, serving
+  property values, the property callbacks, the Network Port and the
+  `BACnetStack_Tick()` lifecycle. The README's "What is BACnet?" now points to
+  the BACnet primer, and its references list the documentation home.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **README in the series section order:** Windows and Linux prerequisites, the
+  binding explained once under Build ("How the Python binding works"), a note
+  that this port has no `--xml`, the Wire Tests defined; no history notes.
+- **Shorter comments in `main.py`:** the property callback section explains the
+  `error_code` argument and the stack's fallback in a few lines and links the
+  tutorial; the section headers say what each section does; the
+  Firmware_Revision and Object_Name comments are shorter. History notes and
+  comparisons with the C++ edition are gone (the README makes it once).
+- **`main.py` keeps its property callbacks alive in its own module-level list,
+  `g_property_callbacks`**, instead of appending to the private
+  `_callback_refs` list of `common/cas_example_helper.py`.
+- **Plain words instead of undefined terms** ("Simulation", "BACnet Surface",
+  "Failure Mode", "Peer", "Profile Function").
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve, and links the new-device checklist and the Network Port page.
+- **TODO.md** no longer has a section about an internal test tool, and names a
+  stack issue without a link the reader cannot open.
+
+### Fixed
+
+- A declined `Object_Name` reads back as `"Object <type>,<instance>"`, not
+  `"undefined"`: `main.py` and TUTORIAL.md now say so.
+- `get_property_unsigned_integer` no longer has a branch for the Network Port's
+  `APDU_Length`: the stack answers it for a BACnet/IP port and never asks.
+- `return_character_string` cuts a too-long string to `max_element_count - 1`
+  octets; the stack refuses a string that fills the whole buffer.
 
 ## [1.2.1] - 2026-11-02
 

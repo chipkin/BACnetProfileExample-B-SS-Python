@@ -22,7 +22,7 @@ a line has a `ref:` tag, quote it when you contact Chipkin support.
   sensor. Since stack 6.x `1e7dffe2b` a router's BACnet/IP port drops its own looped-back
   broadcast, so on a router this no longer becomes a broadcast storm; a device with
   no router port, like this one, still receives its own. (ref:
-  chipkin/cas-bacnet-stack#4604)
+  stack #4604)
 
 ## Not implemented, on purpose
 
@@ -32,13 +32,6 @@ a line has a `ref:` tag, quote it when you contact Chipkin support.
 - **The Device's `Object_Name` and instance are set at start-up** (`--deviceName`,
   `--deviceID`), not over the network, and are not kept across a restart. Start the
   example with the same options each time.
-- **The sensor readings are simulated.** Replace the Simulation in `main.py`
+- **The sensor readings are simulated.** Replace the simulation in `main.py`
   with your own sampling to use real hardware (TUTORIAL.md explains how).
 - **No `--xml` option** (the C++ example has one).
-
-## VeriBACnet
-
-- A VeriBACnet run of this project (43 BTL tests) is 34 PASS, 0 FAIL, 9 SKIP; see
-  `tests/veribacnet/RESULTS.md`. Four of the skips need an operator to restart the
-  device with another name or instance, and five do not apply to a device that cannot
-  create or delete objects.

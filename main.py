@@ -9,8 +9,8 @@
 # (Smart Sensor) device profile with the CAS BACnet Stack.
 #
 # "A B-SS is a simple sensing device with very limited resources." (ANSI/ASHRAE
-# 135-2024, Annex L.4.5). Its Profile Function is the one Data Sharing line of
-# that clause: "Ability to provide values for any of its BACnet objects upon
+# 135-2024, Annex L.4.5). What it is for is the one Data Sharing line of that
+# clause: "Ability to provide values for any of its BACnet objects upon
 # request" - a client reads the sensor and gets what it is measuring NOW. Its
 # only mandatory service is:
 #
@@ -20,40 +20,27 @@
 # automatically by the stack) and announces itself with an unsolicited I-Am on
 # start-up.
 #
-# SIMULATION. This example has no real sensor, so section 2 below is a sensor
-# Simulation that stands in for the physical world: the temperature ramps up
-# and down, the binary input toggles and the multi-state input steps through
-# its states, all on a timer. It is NOT part of the BACnet Surface - on a real
-# device you replace sensor_simulation_tick() with your hardware sampling. The
-# Simulation also has one Failure Mode: a broken sensor wire, which this device
-# reports the BACnet way, as Reliability OPEN_LOOP and the FAULT bit of
-# Status_Flags (cl. 12.2.7, 12.2.9). A Wire Test breaks the "wire" through a
-# test-only hook (SENSOR_FAULT_FILE_VARIABLE below); nothing on the network can.
+# THE SENSOR SIMULATION. This example has no real sensor, so section 2 below
+# simulates one: the temperature ramps up and down, the binary input toggles
+# and the multi-state input steps through its states, all on a timer. It is not
+# BACnet code - on a real device you replace sensor_simulation_tick() with your
+# hardware sampling. The simulated sensor can also break: a broken sensor wire,
+# which this device reports the BACnet way, as Reliability OPEN_LOOP and the
+# FAULT bit of Status_Flags (cl. 12.2.7, 12.2.9). The tests in tests/ break the
+# "wire" through a test-only hook (SENSOR_FAULT_FILE_VARIABLE below); nothing
+# on the network can.
 #
 # A B-SS does NOT require WriteProperty, COV, alarms/events, scheduling, or
 # trending - so this example deliberately does NOT enable any of those. That is
 # the whole point of a profile example: implement exactly what the profile
 # asks for, nothing more.
 #
-# This is the Python edition of BACnetProfileExample-B-SS-CPP - same objects,
-# same names, same section layout, so you can diff the two side by side. The
-# systematic difference is the binding mechanism: Python talks to the native
-# CAS BACnet Stack library through `ctypes`, using the stack's own generated
-# Python adapter IN PLACE from submodules/cas-bacnet-stack/adapters/python/
-# (nothing of it is copied into this repository), which means:
-#
-#   - an EXPLICIT load step, like the C++ edition's LoadBACnetFunctions():
-#     `ctypes.CDLL(<run directory or submodule dist>/<libname>)` then
-#     `bind(library)`, both before any BACnetStack_* call (see "Load the CAS
-#     BACnet Stack" below). Without the library the example prints why and
-#     exits 1.
-#   - every Get*Property callback is a plain Python function wrapped in a
-#     ctypes.CFUNCTYPE, receiving ctypes POINTER out-parameters it indexes
-#     like a list (`value[0] = 21.5`).
-#   - THE STACK IS SINGLE-THREADED BY CONTRACT. Nothing in this file spawns a
-#     thread that touches the stack; all networking is done through a
-#     non-blocking socket (common/simple_udp.py) polled once per
-#     BACnetStack_Tick() in the same loop - see "Run the stack" at the bottom.
+# This is the Python edition of BACnetProfileExample-B-SS-CPP: same objects,
+# same names, same section layout. It talks to the native CAS BACnet Stack
+# library through `ctypes`, using the stack's own Python adapter from
+# submodules/cas-bacnet-stack/adapters/python/; README.md "How the Python
+# binding works" explains what that changes. The stack is single-threaded:
+# everything runs in the one loop at the bottom of main().
 #
 # The device exposes three read-only sensor objects plus the Network Port
 # object that every BACnet device must have. Each object is given a colour name
@@ -103,9 +90,8 @@ LIBRARY_DIRECTORIES = [REPOSITORY, os.path.join(CAS_BACNET_STACK, "dist")]
 sys.path[:0] = [d for d in ADAPTER_DIRECTORIES if d not in sys.path]
 
 # Show print() output immediately, even when stdout is redirected to a file or
-# pipe (a background run, a Wire Test): Python fully buffers stdout when it is
-# not a terminal - the C++ edition's setvbuf(stdout, NULL, _IONBF, 0) does the
-# same job.
+# pipe (a background run, a test): Python fully buffers stdout when it is not
+# a terminal.
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
 
@@ -114,7 +100,7 @@ from common import cas_example_helper as helper  # noqa: E402
 from common import cas_bacnet_stack_example_constants as c  # noqa: E402
 
 # -----------------------------------------------------------------------------
-# 1. Example + device configuration
+# 1. Configuration: the device's identity, its objects and their values
 # -----------------------------------------------------------------------------
 APP_NAME = "BACnet B-SS (Smart Sensor) Example - Python"
 APP_VERSION = "1.2.1"
@@ -133,6 +119,8 @@ g_device_instance = 389001
 #
 # This block is the ship checklist. Every constant below has a note saying
 # what to change it to; nothing here is safe to leave at its example value.
+# The full checklist for a new device:
+#   https://bacnetstack.com/documentation/getting-started/new-device-checklist/
 # -----------------------------------------------------------------------------
 
 # Your BACnet Vendor Identifier. 389 = Chipkin Automation Systems; change this
@@ -141,18 +129,14 @@ g_device_instance = 389001
 # https://bacnet.org/assigned-vendor-ids/. Update VENDOR_NAME below to match.
 VENDOR_IDENTIFIER = 389
 
-# The Device object's Object_Name - the DEFAULT one.
-#
-# THIS IS THE ONE THAT WILL BITE YOU. Object_Name must be unique across the
-# whole BACnet internetwork (cl. 12.1.1.4), so it must be per-unit
-# configurable, exactly like the instance. This example takes it at start-up
-# with --deviceName <text> (common/ parse_device_name_arg(), read into
-# g_device_name in main()); DEVICE_NAME is only what a unit announces when
-# nobody configured it. Ship two units without --deviceName and BOTH announce
-# the same Object_Name - a spec violation, and a hard BTL failure. In your
-# product, configure the name per unit (a serial number, DIP switches, a
-# config file, or this argument) and change the default below to something
-# that says "not configured yet".
+# The Device object's Object_Name - the DEFAULT one. Object_Name must be unique
+# across the whole BACnet internetwork (cl. 12.1.1.4), so, like the instance,
+# it must be configurable per unit. This example takes it at start-up with
+# --deviceName <text>; DEVICE_NAME is only what a unit announces when nobody
+# configured it, and two such units would share a name, which the standard
+# forbids. In your product, configure the name per unit (a serial number, DIP
+# switches, a config file, or this argument) and change the default below to
+# something that says "not configured yet".
 DEVICE_NAME = "Chipkin Example B-SS"
 g_device_name = DEVICE_NAME  # --deviceName, or the default
 
@@ -163,20 +147,10 @@ DEVICE_DESCRIPTION = (
     "Demonstrates DS-RP-B: ReadProperty plus Who-Is/I-Am with read-only sensor objects."
 )
 
-# Device identity strings (read by clients, and used to populate I-Am).
-#   VENDOR_NAME - your company name; it must match VENDOR_IDENTIFIER above.
-#   MODEL_NAME  - your model designation. This is what a building operator
-#                 reads to identify your device in a discovery tool.
-# Application_Software_Version (12) is just APP_VERSION - one source of truth,
-# so it can never drift from what --version / the start-up banner prints.
-#
-# Firmware_Revision (44) names the underlying platform/stack, not this
-# example's own version - built at run time from the CAS BACnet Stack's own
-# BACnetStack_GetAPIMajorVersion()/etc. (the same 4 calls
-# common/cas_example_helper.py's print_version() uses for the start-up
-# banner's "CAS BACnet Stack version: X.Y.Z.W" line), so it can never go stale
-# either - see g_firmware_revision below, set once right after the stack
-# loads.
+# VENDOR_NAME must match VENDOR_IDENTIFIER; MODEL_NAME is what an operator
+# reads to identify your device. Application_Software_Version serves
+# APP_VERSION, and Firmware_Revision serves the stack's version
+# (g_firmware_revision, set in main()).
 VENDOR_NAME = "Chipkin Automation Systems"
 MODEL_NAME = "CAS BACnet Stack Example - B-SS"
 g_firmware_revision = ""
@@ -190,7 +164,6 @@ MULTI_STATE_INPUT_NUMBER_OF_STATES = 3
 # The Network Port object - every BACnet device must have one. It represents
 # the BACnet/IP port this device communicates on.
 NETWORK_PORT_INSTANCE = 1  # "Vermilion"
-MAX_APDU_LENGTH = 1476     # BACnet/IP APDU length
 
 # BACnet/IP addressing the Network Port reports. The IP address and subnet
 # mask are filled in at start-up from the host's primary interface; the
@@ -203,7 +176,7 @@ g_ip_default_gateway = [0, 0, 0, 0]
 g_bacnet_ip_udp_port = 47808
 
 # The sensor objects' live values. The callbacks in section 3 only ever hand
-# these back; section 2 (the Simulation) is the only thing that changes them.
+# these back; section 2 (the simulation) is the only thing that changes them.
 # On a real device your hardware sampling updates them instead.
 g_analog_input_1_value = 21.5     # degrees Celsius
 g_binary_input_1_value = 0        # 0 = inactive, 1 = active
@@ -223,8 +196,14 @@ g_analog_input_1_reliability = RELIABILITY_NO_FAULT_DETECTED
 udp = SimpleUDP()
 bacnet = None  # the stack's ctypes bindings, once load_cas_bacnet_stack() has bound the library
 
+# The ctypes wrappers of the section 3 callbacks, kept alive for the life of
+# the process. ctypes keeps no reference of its own to a CFUNCTYPE wrapper, so
+# one held only by a local would be freed, and the stack's next call into it
+# would crash. main() fills this list when it registers the callbacks.
+g_property_callbacks = []
+
 # -----------------------------------------------------------------------------
-# 2. The sensor Simulation (NOT part of the BACnet Surface)
+# 2. The sensor simulation: changes the readings once a second (not BACnet code)
 #
 # Stands in for the physical world. Once a second:
 #   - Analog Input 1 moves 0.5 C, ramping up to 26.0 and back down to 18.0
@@ -234,10 +213,10 @@ bacnet = None  # the stack's ctypes bindings, once load_cas_bacnet_stack() has b
 #
 # The broken wire is a TEST-ONLY hook, not a feature: when the environment
 # variable named by SENSOR_FAULT_FILE_VARIABLE names a file, the wire counts as
-# broken for as long as that file exists. A Wire Test creates and deletes the
-# file to break and repair the sensor. While the wire is broken the reading
-# freezes at its last good value (a dead wire measures nothing new) and
-# Reliability reads OPEN_LOOP; once the file is gone the reading resumes and
+# broken for as long as that file exists. tests/failure_modes_test.py creates
+# and deletes the file to break and repair the sensor. While the wire is broken
+# the reading freezes at its last good value (a dead wire measures nothing new)
+# and Reliability reads OPEN_LOOP; once the file is gone the reading resumes and
 # Reliability returns to NO_FAULT_DETECTED. On a real device, set Reliability
 # from your hardware's own diagnostics (an ADC reading on the rails, a sensor
 # that stopped answering, ...).
@@ -250,7 +229,7 @@ ANALOG_INPUT_STEP = 0.5
 BINARY_INPUT_TOGGLE_SECONDS = 3
 MULTI_STATE_INPUT_STEP_SECONDS = 4
 
-# The Simulation's own state (the C++ edition's function-local statics).
+# The simulation's own state, kept between calls.
 _simulation_started = None
 _simulation_last_second = 0
 _analog_input_direction = 1.0
@@ -296,79 +275,33 @@ def sensor_simulation_tick():
 
 
 # -----------------------------------------------------------------------------
-# 3. Property "get" callbacks
+# 3. Property Get callbacks: answer a client's ReadProperty
+#    https://bacnetstack.com/documentation/using-the-stack/serving-property-values/
 #
-# The stack calls these when a client reads a property. For each data type the
-# stack uses a separate callback. We return True (and fill the out-param) when
-# we recognise the (object, property) pair, and False otherwise.
+# The stack calls these when a client reads a property, one callback per data
+# type. Return True (and fill value[0]) for an (object, property) pair you
+# serve, and False for anything else.
 #
-# THE errorCode OUT-PARAMETER. Every Get callback ends with a trailing
-# error_code pointer. The stack PRESETS it to success (84) before the call, and
-# reads it only if you return False. That gives a declining callback two
-# distinct meanings:
+# A False return is not always an error on the wire. The stack answers an
+# error only for the few properties it will not invent (Present_Value,
+# Number_Of_States, Relinquish_Default, Local_Date, Local_Time). For any other
+# property it substitutes a default: Object_Name "Object <type>,<instance>",
+# Units no-units, otherwise a zero value. Required Device properties such as
+# Max_APDU_Length_Accepted are answered that way, so do not end a callback
+# with an error. The last argument, error_code, is read only when you return
+# False: set error_code[0] only where this device knows the read is wrong
+# (here, only State_Text with an index past the end).
 #
-#   1. return False and LEAVE error_code ALONE -> "I have no opinion on this
-#      property." The stack falls back to its own handling (see below).
-#   2. return False and SET error_code[0]      -> "This read fails, with THIS
-#      BACnet error." The client gets exactly that Error-PDU.
-#
-# Option 2 is new (CAS BACnet Stack issue #974); before it, a Get callback had
-# no way to name an error at all. Do not reach for it reflexively - option 1 is
-# still the right answer most of the time, for the reason in the next
-# paragraph.
-#
-# WHAT False-WITHOUT-AN-ERROR-CODE ACTUALLY DOES - the most important
-# paragraph in this file, and the opposite of what most people assume. It
-# does NOT reliably produce a BACnet error. The stack errors only for the
-# handful of properties it refuses to invent: Present_Value,
-# Number_Of_States, Relinquish_Default, Local_Date, Local_Time, and a Network
-# Port's APDU_Length (declining one of those reads back as Error:
-# read-access-denied). For EVERYTHING ELSE, a False return means the stack
-# SILENTLY SUBSTITUTES a default:
-#     Object_Name -> the literal string "undefined"
-#     Units       -> no-units (95)
-#     otherwise   -> a datatype zero-value
-#
-# AND THAT FALLBACK IS LORE-BEARING, WHICH IS WHY WE DO NOT "FIX" IT HERE. It
-# is tempting to end every callback with error_code[0] = unknown-property so
-# nothing is ever silently invented. That breaks the device. The stack relies
-# on the decline-and-fabricate path to answer required properties the
-# application is not expected to serve - the Device's
-# Max_APDU_Length_Accepted, APDU_Timeout and Number_Of_APDU_Retries among
-# them. Name an error on the catch-all return and those required properties
-# start failing instead of answering. So: set error_code[0] ONLY where THIS
-# device knows the read is wrong. There is exactly one such case below
-# (State_Text with an out-of-range array index); the catch-all `return False`
-# at the end of each callback deliberately leaves error_code alone.
-#
-# ADDING AN OBJECT? READ THIS FIRST.
-# The consequence is the opposite of reassuring. These callbacks are not
-# uniformly strict:
-#   - get_property_real / get_property_enumerated /
-#     get_property_unsigned_integer match on object type AND INSTANCE (e.g.
-#     object_instance == ANALOG_INPUT_INSTANCE). A new instance falls through
-#     every one of those checks.
-#   - get_property_bool matches on TYPE ONLY, so a new instance gets
-#     Out_Of_Service for free.
-# So a half-added object does NOT fail loudly. Its Present_Value errors (that
-# one is in the list above) - but its Object_Name reads back as "undefined"
-# and its Units as no-units, with no error at all. Add two objects that way
-# and BOTH report Object_Name "undefined": duplicate object names within one
-# device, which is a spec violation and a hard BTL failure, and which every
-# scan tool will show you as a healthy object. The device looks fine and is
-# non-conformant.
-#
-# So: when you add an instance, walk EVERY callback below, then read back
-# every required property of the new object and DIFF IT against the existing
-# one. Do not trust "it scanned OK" - that is exactly the failure mode. See
-# TUTORIAL.md "Add a second analog input" for the edits.
+# Adding an object? Most callbacks match on type AND instance, so a new
+# instance falls through them silently. TUTORIAL.md "Add a second analog
+# input" lists every edit, and why the result must be read back and compared.
 # -----------------------------------------------------------------------------
 
 
 # REAL (floating point) - the Analog Input's Present_Value.
 def get_property_real(device_instance, object_type, object_instance, property_identifier,
                       value, use_array_index, property_array_index, error_code):
-    # error_code: see "THE errorCode OUT-PARAMETER" above - we decline without naming an error.
+    # error_code: declines without naming an error (see the section 3 header).
     if (device_instance == g_device_instance and
             object_type == c.OBJECT_TYPE_ANALOG_INPUT and
             object_instance == ANALOG_INPUT_INSTANCE and
@@ -419,8 +352,10 @@ def get_property_enumerated(device_instance, object_type, object_instance, prope
     return False
 
 
-# UNSIGNED INTEGER - the Multi-State Input's Present_Value, and the Device's
-# Vendor_Identifier (the stack also uses Vendor_Identifier to build I-Am).
+# UNSIGNED INTEGER - the Multi-State Input's Present_Value, the Device's
+# Vendor_Identifier (the stack also uses Vendor_Identifier to build I-Am), and
+# the Network Port's Reference_Port and BACnet_IP_UDP_Port. (The stack answers
+# a BACnet/IP port's APDU_Length itself, so it is not served here.)
 def get_property_unsigned_integer(device_instance, object_type, object_instance, property_identifier,
                                   value, use_array_index, property_array_index, error_code):
     if device_instance != g_device_instance:
@@ -443,9 +378,6 @@ def get_property_unsigned_integer(device_instance, object_type, object_instance,
         value[0] = VENDOR_IDENTIFIER
         return True
     if object_type == c.OBJECT_TYPE_NETWORK_PORT and object_instance == NETWORK_PORT_INSTANCE:
-        if property_identifier == c.PROPERTY_IDENTIFIER_APDU_LENGTH:
-            value[0] = MAX_APDU_LENGTH
-            return True
         if property_identifier == c.PROPERTY_IDENTIFIER_REFERENCE_PORT:
             value[0] = c.NETWORK_PORT_REFERENCE_PORT_NONE
             return True
@@ -502,7 +434,9 @@ def get_property_octet_string(device_instance, object_type, object_instance, pro
 # `return`).
 def return_character_string(text, value, value_element_count, max_element_count, encoding_type):
     encoded = text.encode("utf-8")
-    if len(encoded) > max_element_count:
+    # The stack holds at most max_element_count - 1 octets: a string that fills
+    # the whole buffer is refused, so cut it one octet shorter.
+    if max_element_count > 0 and len(encoded) >= max_element_count:
         # Truncate SILENTLY to fit the stack's buffer. max_element_count is
         # MAX_CHARACTER_STRING_SIZE (256 in this build), and our longest
         # strings fit: DEVICE_DESCRIPTION with room to spare, and a
@@ -513,7 +447,7 @@ def return_character_string(text, value, value_element_count, max_element_count,
         # you lengthen any served string, check it against
         # MAX_CHARACTER_STRING_SIZE for your target, or make this truncation
         # loud.
-        encoded = encoded[:max_element_count]
+        encoded = encoded[:max_element_count - 1]
     ctypes.memmove(value, encoded, len(encoded))
     value_element_count[0] = len(encoded)
     encoding_type[0] = c.CHARACTER_STRING_ENCODING_UTF8
@@ -537,14 +471,10 @@ def get_property_character_string(device_instance, object_type, object_instance,
         if 1 <= property_array_index <= MULTI_STATE_INPUT_NUMBER_OF_STATES:
             return return_character_string(state_text[property_array_index - 1], value,
                                            value_element_count, max_element_count, encoding_type)
-        # The one place in this file where naming an error is clearly right:
-        # the client asked for State_Text[n] and this object has no element n.
-        # That is not "no opinion" - it is a wrong read, and the spec has a
-        # code for it. (At this Stack Pin the stack also checks n against the
-        # length get_property_unsigned_integer serves for index 0 and answers
-        # invalid-array-index before it gets here; this line is what still
-        # answers correctly if that length and this table ever disagree -
-        # without it the client would silently receive an empty string.)
+        # The one place in this file where naming an error is right: the client
+        # asked for State_Text[n] and this object has no element n. (The stack
+        # checks n against the length served for index 0 first; this line still
+        # answers correctly if that length and this table ever disagree.)
         error_code[0] = c.ERROR_CODE_INVALID_ARRAY_INDEX
         return False
 
@@ -584,7 +514,7 @@ def get_property_character_string(device_instance, object_type, object_instance,
 
 
 # -----------------------------------------------------------------------------
-# 4. main()
+# 4. main(): load the stack, create the device and its objects, then run it
 # -----------------------------------------------------------------------------
 
 # The stack library's file name when the adapter (which names it) is not there
@@ -626,8 +556,8 @@ def main(argv):
     global g_firmware_revision, g_sensor_fault_file
 
     # --- Load the CAS BACnet Stack -------------------------------------------
-    # Required before any other BACnetStack_* call, like the C++ edition's
-    # LoadBACnetFunctions(). The library is looked for in the run directory
+    # Required before any other BACnetStack_* call. The library is looked for
+    # in the run directory
     # (the folder that holds main.py), then in a development checkout's
     # submodules/cas-bacnet-stack/dist/, where building the stack puts it
     # (README.md "Build the CAS BACnet Stack library"). A release of this
@@ -645,11 +575,8 @@ def main(argv):
         helper.print_missing_stack_library(*missing)
         return 1
 
-    # g_firmware_revision (Device object property 44) - see its own comment
-    # above for why this is the STACK's version, not this example's own (that
-    # is Application_Software_Version / APP_VERSION instead). Must happen after
-    # the stack loads (these getters are some of the functions it binds) and
-    # before the Device object is ever readable.
+    # Firmware_Revision is the stack's version (Application_Software_Version is
+    # APP_VERSION). Set it after the stack loads, which binds these getters.
     g_firmware_revision = "{}.{}.{}.{}".format(
         bacnet.BACnetStack_GetAPIMajorVersion(), bacnet.BACnetStack_GetAPIMinorVersion(),
         bacnet.BACnetStack_GetAPIPatchVersion(), bacnet.BACnetStack_GetAPIBuildVersion())
@@ -675,10 +602,10 @@ def main(argv):
     # identifies a link by its Network Port INSTANCE, so the transport
     # callbacks and the start-up I-Am name the one added below).
     helper.register_common_callbacks(udp, NETWORK_PORT_INSTANCE)
-    # The property callbacks are specific to this example. Wrap each Python
-    # function in the matching ctypes.CFUNCTYPE and keep the wrapper object
-    # alive for the life of the process - see cas_example_helper.py's
-    # "CALLBACKS MUST BE ROOTED" note; the same rule applies here.
+    # The property callbacks are specific to this example (section 3).
+    # https://bacnetstack.com/documentation/api-reference/property-callbacks/
+    # Each Python function is wrapped in the matching ctypes.CFUNCTYPE, and
+    # the wrapper is kept in g_property_callbacks for the life of the process.
     property_callbacks = [
         (bacnet.BACnetStack_RegisterCallbackGetPropertyReal,
          bacnet.FPCallbackGetPropertyReal(get_property_real)),
@@ -694,7 +621,7 @@ def main(argv):
          bacnet.FPCallbackGetPropertyOctetString(get_property_octet_string)),
     ]
     for register, callback in property_callbacks:
-        helper._callback_refs.append(callback)  # rooted for the life of the process
+        g_property_callbacks.append(callback)  # kept alive for the life of the process
         register(callback)
 
     # --- Create the device --------------------------------------------------
@@ -714,14 +641,13 @@ def main(argv):
 
     # Discovery: Who-Is/I-Am (DM-DDB-B) and Who-Has/I-Have (DM-DOB-B).
     #
-    # These need enabling even though the device already ANSWERS them. The
-    # stack's service defaults are whoIs + whoHas + readProperty only - iAm
-    # and iHave are left False. Who-Is is answered and the start-up I-Am is
-    # sent regardless, because neither is gated on the bit; but
-    # Protocol_Services_Supported is emitted verbatim from that bitstring, so
-    # without these calls the device DOES I-Am and I-Have while telling every
-    # client it supports neither. The README claims DM-DDB-B and DM-DOB-B;
-    # this is what makes the claim true on the wire.
+    # These need enabling even though the device already ANSWERS them. By
+    # default the stack enables only Who-Is, Who-Has and ReadProperty. Who-Is
+    # is answered and the start-up I-Am is sent regardless, but
+    # Protocol_Services_Supported lists only the enabled services, so without
+    # these calls the device sends I-Am and I-Have while telling every client
+    # it supports neither. The README claims DM-DDB-B and DM-DOB-B; this is
+    # what makes the claim true on the wire.
     if not (bacnet.BACnetStack_SetServiceEnabled(g_device_instance, c.SERVICE_WHO_IS, True) and
             bacnet.BACnetStack_SetServiceEnabled(g_device_instance, c.SERVICE_I_AM, True) and
             bacnet.BACnetStack_SetServiceEnabled(g_device_instance, c.SERVICE_WHO_HAS, True) and
@@ -744,6 +670,7 @@ def main(argv):
         return 1
 
     # --- Add the Network Port object ----------------------------------------
+    # https://bacnetstack.com/documentation/data-links/bacnet-ip/network-port/
     # Every BACnet device (Protocol_Revision 17+) must have at least one
     # Network Port object describing the port it talks on. This one is the
     # BACnet/IP application port; it is the lowest layer, so its reference
@@ -794,7 +721,7 @@ def main(argv):
         print("Error: Failed to enable Reliability on Analog Input 1 (Bronze).")
         return 1
 
-    # The Simulation's test-only broken-wire hook (section 2).
+    # The simulation's test-only broken-wire hook (section 2).
     g_sensor_fault_file = os.environ.get(SENSOR_FAULT_FILE_VARIABLE, "")
 
     # Who-Is is answered automatically. The spec also requires a device to
@@ -818,9 +745,10 @@ def main(argv):
 
     # --- Run the stack ------------------------------------------------------
     # BACnetStack_Tick() processes incoming messages and timers. Call it
-    # continuously, step the sensor Simulation beside it, and poll the keyboard
+    # continuously, step the sensor simulation beside it, and poll the keyboard
     # for interactive commands. The stack is single-threaded by contract -
     # everything below runs in this one loop.
+    # https://bacnetstack.com/documentation/using-the-stack/lifecycle/
     try:
         while running[0]:
             bacnet.BACnetStack_Tick()

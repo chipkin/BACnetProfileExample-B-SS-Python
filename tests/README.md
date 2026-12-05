@@ -188,7 +188,7 @@ they pin what the stack answers for this device, as clause 15.5.1.3.1 names it.
 
 ## `discovery_test.py` fails without the #20-#22 fix
 
-The fix for #20-#22 is in the stack, so "without the fix" is the old Stack Pin.
+The fix for #20-#22 is in the stack, so "without the fix" is an older stack version.
 Run 2026-10-15, the same `main.cpp`, stack `6.x` @ `abd4cee1` (6.0.21) against
 `6.x` @ `64b2cfac5` (6.0.23):
 

@@ -113,7 +113,7 @@ apdu-timeout: 10000
 application-software-version: "1.2.1"
 description: "Chipkin CAS BACnet Stack example - B-SS (Smart Sensor) profile. Demonstrates DS-RP-B: ReadProperty plus Who-Is/I-Am with read-only sensor objects."
 device-address-binding: ?
-firmware-revision: "6.0.23.0"
+firmware-revision: "6.1.2.0"
 max-apdu-length-accepted: 1476
 model-name: "CAS BACnet Stack Example - B-SS"
 number-of-apdu-retries: 3
@@ -154,6 +154,9 @@ ip-dns-server: "host-specific (not recorded)"
 bacnet-ip-mode: NORMAL
 ip-subnet-mask: "host-specific (not recorded)"
 bacnet-ip-udp-port: 47824
+bbmd-accept-fd-registrations: FALSE
+bbmd-broadcast-distribution-table: {}
+bbmd-foreign-device-table: {}
 changes-pending: FALSE
 command: IDLE
 fd-bbmd-address: "host-specific (not recorded)"

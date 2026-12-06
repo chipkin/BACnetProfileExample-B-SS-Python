@@ -60,6 +60,8 @@ and this project adheres to
 - CI: the checkout no longer leaves the access token in `.git/config`
   (`persist-credentials: false`). The Wire Tests step's comment no longer uses
   internal terms.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
 
 ### Fixed
 
@@ -69,6 +71,13 @@ and this project adheres to
   `APDU_Length`: the stack answers it for a BACnet/IP port and never asks.
 - `return_character_string` cuts a too-long string to `max_element_count - 1`
   octets; the stack refuses a string that fills the whole buffer.
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
 
 ## [1.2.1] - 2026-11-02
 

@@ -1,20 +1,23 @@
 {
-  "capturedAt": "2026-10-22T11:15:51.921Z",
+  "capturedAt": "2026-12-06T06:12:30.974Z",
   "derivedBibbs": [
+    "DM-DCC-B",
     "DM-DDB-B",
     "DM-DOB-B",
     "DS-RP-B"
   ],
   "errors": [],
   "iam": {
+    "address": "127.0.0.1",
     "deviceInstance": 389001,
     "maxApdu": 1476,
+    "port": 47824,
     "segmentation": "both",
     "vendorId": 389
   },
   "identity": {
     "applicationSoftwareVersion": "1.2.1",
-    "firmwareRevision": "6.0.23.0",
+    "firmwareRevision": "6.1.2.0",
     "modelName": "CAS BACnet Stack Example - B-SS",
     "objectName": "Chipkin Example B-SS",
     "protocolRevision": 30,
@@ -73,7 +76,7 @@
           "status": "ok",
           "value": {
             "tag": "real",
-            "value": 23.5
+            "value": 22.5
           }
         },
         "reliability": {
@@ -163,9 +166,9 @@
         "presentValue": {
           "status": "ok",
           "value": {
-            "name": "active",
+            "name": "inactive",
             "tag": "enumerated",
-            "value": 1
+            "value": 0
           }
         },
         "statusFlags": {
@@ -241,7 +244,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.0.23.0"
+            "value": "6.1.2.0"
           }
         },
         "maxApduLengthAccepted": {
@@ -269,7 +272,7 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 0
+            "value": 3
           }
         },
         "objectIdentifier": {
@@ -434,7 +437,7 @@
               false,
               false,
               false,
-              false,
+              true,
               false,
               false,
               false,
@@ -580,7 +583,7 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 2
+            "value": 1
           }
         },
         "stateText": {
@@ -653,6 +656,27 @@
             "value": 47824
           }
         },
+        "bbmdAcceptFdRegistrations": {
+          "status": "ok",
+          "value": {
+            "tag": "boolean",
+            "value": false
+          }
+        },
+        "bbmdBroadcastDistributionTable": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "host-specific (not recorded)"
+          }
+        },
+        "bbmdForeignDeviceTable": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "host-specific (not recorded)"
+          }
+        },
         "changesPending": {
           "status": "ok",
           "value": {
@@ -669,13 +693,50 @@
           }
         },
         "commandValidationResult": {
-          "detail": {
-            "kind": "decode",
-            "message": "ReadProperty-ACK for networkPort:1 commandValidationResult has a PropertyValue shape the decoder does not handle: {\"_context\":\"3\",\"Health\":{\"Timestamp\":{\"_context\":\"0\",\"Date\":{\"_text\":\"Unspecified Month, Unspecified Day, Unspecified Year, Unspecified Day of Week\",\"_datatype\":\"10\",\"_datatypeLabel\":\"Date\",\"_day\":\"255\",\"_month\":\"255\",\"_weekday\":\"255\",\"_year\":\"255\"},\"Time\":{\"_text\":\"255:255:255.255\",\"_datatype\":\"11\",\"_datatypeLabel\":\"Time\",\"_hour\":\"255\",\"_hundredthSeconds\":\"255\",\"_minute\":\"255\",\"_second\":\"255\"}},\"Result\":{\"_context\":\"1\",\"ErrorClass\":{\"_text\":\"security\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_value\":\"4\"},\"ErrorCode\":{\"_text\":\"success\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_val…",
-            "path": "rp"
-          },
-          "reason": "decode failed: ReadProperty-ACK for networkPort:1 commandValidationResult has a PropertyValue shape the decoder does not handle: {\"_context\":\"3\",\"Health\":{\"Timestamp\":{\"_context\":\"0\",\"Date\":{\"_text\":\"Unspecified Month, Unspecified Day, Unspecified Year, Unspecified Day of Week\",\"_datatype\":\"10\",\"_datatypeLabel\":\"Date\",\"_day\":\"255\",\"_month\":\"255\",\"_weekday\":\"255\",\"_year\":\"255\"},\"Time\":{\"_text\":\"255:255:255.255\",\"_datatype\":\"11\",\"_datatypeLabel\":\"Time\",\"_hour\":\"255\",\"_hundredthSeconds\":\"255\",\"_minute\":\"255\",\"_second\":\"255\"}},\"Result\":{\"_context\":\"1\",\"ErrorClass\":{\"_text\":\"security\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_value\":\"4\"},\"ErrorCode\":{\"_text\":\"success\",\"_datatype\":\"9\",\"_datatypeLabel\":\"Enumerated\",\"_val…",
-          "status": "error"
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": [
+              {
+                "tag": "constructed",
+                "value": [
+                  {
+                    "tag": "date",
+                    "value": {
+                      "day": 255,
+                      "month": 255,
+                      "weekday": 255,
+                      "year": 2155
+                    }
+                  },
+                  {
+                    "tag": "time",
+                    "value": {
+                      "hour": 255,
+                      "hundredths": 255,
+                      "minute": 255,
+                      "second": 255
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "constructed",
+                "value": [
+                  {
+                    "name": "object",
+                    "tag": "enumerated",
+                    "value": 1
+                  },
+                  {
+                    "name": "success",
+                    "tag": "enumerated",
+                    "value": 84
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fdBbmdAddress": {
           "status": "ok",
@@ -788,13 +849,6 @@
             "value": 2
           }
         },
-        "referencePort": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 4194303
-          }
-        },
         "reliability": {
           "status": "ok",
           "value": {
@@ -827,6 +881,9 @@
         "bacnetIpMode",
         "ipSubnetMask",
         "bacnetIpUdpPort",
+        "bbmdAcceptFdRegistrations",
+        "bbmdBroadcastDistributionTable",
+        "bbmdForeignDeviceTable",
         "changesPending",
         "command",
         "fdBbmdAddress",
@@ -837,16 +894,16 @@
         "networkNumberQuality",
         "networkType",
         "protocolLevel",
-        "referencePort",
         "commandValidationResult"
       ]
     }
   ],
   "pollPath": "rp-per-property",
   "pollWarnings": [],
-  "segmentationSupported": "segmentedBoth",
+  "segmentationSupported": "both",
   "servicesSupported": [
     "readProperty",
+    "deviceCommunicationControl",
     "iAm",
     "iHave",
     "whoHas",

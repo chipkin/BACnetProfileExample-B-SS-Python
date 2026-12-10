@@ -29,7 +29,9 @@ and this project adheres to
 
 ### Changed
 
-- Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
 - The stack library is now found in the submodule's `dist/` folder, where 6.1.2's `cmake --install` puts it (it was `bin/`). The CI workflow, the run-time search and the build instructions all use `dist/`.
 - **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
   pages, building the examples and presets, the new-device checklist, serving

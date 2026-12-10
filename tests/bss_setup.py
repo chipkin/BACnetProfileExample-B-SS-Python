@@ -105,10 +105,11 @@ def fault_file_path(port):
     return Path(tempfile.gettempdir()) / f"bss-sensor-fault-{port}"
 
 
-def start_sensor(args, fault_file=None):
-    """Start the example; with `fault_file`, its broken-wire hook watches that path."""
+def start_sensor(args, fault_file=None, options=()):
+    """Start the example with `options` added to its command line; with `fault_file`, its
+    broken-wire hook watches that path."""
     environment = {SENSOR_FAULT_FILE_VARIABLE: str(fault_file)} if fault_file else None
-    return start(args.exe, ["--port", args.port], "sensor", environment)
+    return start(args.exe, ["--port", args.port, *options], "sensor", environment)
 
 
 class Sensor:

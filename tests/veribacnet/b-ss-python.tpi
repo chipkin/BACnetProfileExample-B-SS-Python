@@ -3,7 +3,7 @@ BACnet Protocol Implementation Conformance Statement
 Vendor Name: "Chipkin Automation Systems"
 Product Name: "CAS BACnet Stack Example - B-SS (Python)"
 Product Model Number: "CAS BACnet Stack Example - B-SS"
-Product Description: "A minimal read-only BACnet/IP sensing device built on the CAS BACnet Stack. It presents three sensor objects (Analog Input, Binary Input, Multi-State Input) whose readings follow a sensor Simulation, answers ReadProperty for every required property of every object, reports a broken sensor through Analog Input 1's Reliability and the FAULT bit of Status_Flags, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It is a tutorial for implementers of the B-SS profile."
+Product Description: "A minimal read-only BACnet/IP sensing device built on the CAS BACnet Stack. It presents three sensor objects (Analog Input, Binary Input, Multi-State Input) whose readings follow a sensor Simulation, answers ReadProperty for every required property of every object, reports a broken sensor through Analog Input 1's Reliability and the FAULT bit of Status_Flags, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It also executes DeviceCommunicationControl, an extra B-SS does not require. It is a tutorial for implementers of the B-SS profile."
 
 BACnet Standardized Device Profiles Supported:
 {
@@ -15,11 +15,13 @@ BIBBs Supported:
 DS-RP-B
 DM-DDB-B
 DM-DOB-B
+DM-DCC-B
 }
 
 BACnet Standard Application Services Supported:
 {
 ReadProperty Execute
+DeviceCommunicationControl Execute
 IAm Initiate
 IHave Initiate
 WhoHas Execute
@@ -108,16 +110,16 @@ object-name: "Chipkin Example B-SS"
 object-type: DEVICE
 apdu-segment-timeout: 5000
 apdu-timeout: 10000
-application-software-version: "1.2.1"
+application-software-version: "1.3.0"
 description: "Chipkin CAS BACnet Stack example - B-SS (Smart Sensor) profile. Demonstrates DS-RP-B: ReadProperty plus Who-Is/I-Am with read-only sensor objects."
 device-address-binding: ?
-firmware-revision: "6.0.23.0"
+firmware-revision: "6.3.0.0"
 max-apdu-length-accepted: 1476
 model-name: "CAS BACnet Stack Example - B-SS"
 number-of-apdu-retries: 3
 object-list: {(analog-input, 1), (binary-input, 1), (device, 389001), (multi-state-input, 1), (network-port, 1)}
 protocol-object-types-supported: (T,F,F,T,F,F,F,F,T,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F)
-protocol-services-supported: (F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,F,F,F,F,F,F,F,F,F,T,T,F,F,F,F,F,T,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F)
+protocol-services-supported: (F,F,F,F,F,F,F,F,F,F,F,F,T,F,F,F,F,T,F,F,F,F,F,F,F,F,T,T,F,F,F,F,F,T,T,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F)
 protocol-version: 1
 segmentation-supported: SEGMENTED-BOTH
 system-status: OPERATIONAL
@@ -152,6 +154,9 @@ ip-dns-server: "host-specific (not recorded)"
 bacnet-ip-mode: NORMAL
 ip-subnet-mask: "host-specific (not recorded)"
 bacnet-ip-udp-port: 47824
+bbmd-accept-fd-registrations: FALSE
+bbmd-broadcast-distribution-table: {}
+bbmd-foreign-device-table: {}
 changes-pending: FALSE
 command: IDLE
 fd-bbmd-address: "host-specific (not recorded)"

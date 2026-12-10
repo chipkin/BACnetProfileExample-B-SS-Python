@@ -7,8 +7,8 @@
 # interpreted, so `main.py` runs directly - `pip install` of anything beyond the standard
 # library is NOT required (see README.md "Prerequisites"). The only compiled artifact is the
 # CAS BACnet Stack shared library, built from the stack submodule's C++ source into the
-# submodule's own bin/ folder with the stack's CMake, its only build (the windows-x64-dll
-# preset on Windows, linux-x64-release-shared on Linux, then `cmake --install` into bin/ - see
+# submodule's own dist/ folder with the stack's CMake, its only build (the windows-x64-dll
+# preset on Windows, linux-x64-release-shared on Linux, then `cmake --install` into dist/ - see
 # README.md "Build the CAS BACnet Stack library"), where main.py loads it with ctypes. main.py uses the stack's generated Python adapter in place from
 # submodules/cas-bacnet-stack/adapters/python/.
 #
@@ -60,6 +60,9 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.CAS_STACK_PAT || github.token }}
+          # Don't leave the token in .git/config: the job then builds and runs
+          # the pull request's code, which could read it.
+          persist-credentials: false
 
       - name: Stack commit (recorded in metrics.json)
         id: stack
@@ -86,7 +89,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "windows-x64-dll build failed" }
           cmake --install build-windows-x64-dll --config Release
           if ($LASTEXITCODE -ne 0) { throw "windows-x64-dll install failed" }
-          Get-ChildItem bin\CASBACnetStack_x64_Release.dll
+          Get-ChildItem dist\CASBACnetStack_x64_Release.dll
 
       - name: Build the CAS BACnet Stack library (Linux - CMake preset linux-x64-release-shared)
         if: runner.os == 'Linux'
@@ -98,7 +101,7 @@ jobs:
           cmake --preset linux-x64-release-shared
           cmake --build --preset linux-x64-release-shared
           cmake --install build-linux-x64-release-shared
-          ls -la bin/libCASBACnetStack_x64_Release.so
+          ls -la dist/libCASBACnetStack_x64_Release.so
 
       - name: Smoke test + metrics (starts, binds, stays up; measures time to 'ready')
         shell: bash
@@ -115,7 +118,7 @@ jobs:
           if kill -0 "$PID" 2>/dev/null; then kill "$PID" 2>/dev/null || true; else echo "FAIL: device exited early"; cat smoke.log; exit 1; fi
           [ -n "$ready_ms" ] || { echo "FAIL: no 'ready' line"; cat smoke.log; exit 1; }
           cat smoke.log
-          lib="submodules/cas-bacnet-stack/bin/${{ matrix.nativelib }}"
+          lib="submodules/cas-bacnet-stack/dist/${{ matrix.nativelib }}"
           bytes=$(stat -c %s "$lib" 2>/dev/null || wc -c < "$lib")
           sha=$(sha256sum "$lib" | cut -c1-16)
           stackver=$(grep -oE 'CAS BACnet Stack version: [0-9.]+' smoke.log | head -1 | grep -oE '[0-9.]+$' || true)
@@ -139,8 +142,8 @@ jobs:
           cat "${{ matrix.metrics }}"
           { echo '### metrics (${{ matrix.os }})'; echo '```json'; cat "${{ matrix.metrics }}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-      # The Wire Tests: a Python client (the Peer) discovers the sensor, reads it following
-      # the sensor Simulation, and drives its Failure Modes (tests/README.md). Python 3
+      # The Wire Tests: a Python client discovers the sensor, reads it following
+      # the sensor Simulation, and drives its failure cases (tests/README.md). Python 3
       # standard library only.
       - name: Wire Tests
         if: runner.os == 'Linux'

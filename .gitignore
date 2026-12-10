@@ -10,7 +10,7 @@ venv/
 *.log
 
 # The CAS BACnet Stack library is a BUILD ARTIFACT of the separately licensed stack, built
-# from the submodule into submodules/cas-bacnet-stack/bin/ (README.md "Build the CAS BACnet
+# from the submodule into submodules/cas-bacnet-stack/dist/ (README.md "Build the CAS BACnet
 # Stack library"), and is never committed or released from this repository - whatever its
 # name or platform.
 *.dll

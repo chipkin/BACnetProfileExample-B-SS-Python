@@ -8,20 +8,22 @@ Guidance for AI coding agents working in this repository. See
 
 A **tutorial** Python example that implements the BACnet **B-SS** (Smart
 Sensor) profile using the CAS BACnet Stack through `ctypes`: a minimal,
-**read-only** BACnet/IP device (DS-RP-B, DM-DDB-B, DM-DOB-B) whose readings
-follow a sensor **Simulation** and which reports a broken sensor as a fault.
+**read-only** BACnet/IP device (DS-RP-B, DM-DDB-B, DM-DOB-B, plus DM-DCC-B as
+a marked extra) whose readings
+follow a sensor **simulation** and which reports a broken sensor as a fault.
 It is one of a series - one git repo per BACnet profile and language - and the
-**faithful Python translation of `BACnetProfileExample-B-SS-CPP`** (v1.3.0):
-same Device, objects, properties, Simulation, Failure Modes, test-only hook,
-command line and Wire Tests. A test cannot tell the two apart on the wire; keep
+**faithful Python translation of `BACnetProfileExample-B-SS-CPP`**: same
+Device, objects, properties, sensor simulation (and its broken wire), test-only
+hook, command line and Wire Tests. A test cannot tell the two apart on the wire; keep
 it that way. The top priority is that the code reads like a tutorial a customer
 can learn from and copy-paste. Favour clarity over cleverness.
 
 ## Layout
 
-- `main.py` - the whole application, four numbered sections like `main.cpp`
-  (1 configuration, 2 the sensor Simulation, 3 the `get_property_*` callbacks,
-  4 `main()`).
+- `main.py` - the whole application, five numbered sections like `main.cpp`
+  (1 configuration, 2 the sensor simulation, 3 the `get_property_*` callbacks,
+  4 DeviceCommunicationControl, 5 `main()`). A B-SS registers no `Set*`
+  callback; the DeviceCommunicationControl handler (section 4) is the one extra.
 - `common/` - the shared Python helper (`simple_udp.py`,
   `cas_example_helper.py`, `cas_bacnet_stack_example_constants.py`), vendored
   in, with its own version (`COMMON_VERSION`) and `common/CHANGELOG.md`. It is
@@ -42,7 +44,7 @@ can learn from and copy-paste. Favour clarity over cleverness.
   `main.cpp`'s `GetProperty*`; this repository says `main.py`'s
   `get_property_*`).
 - `submodules/cas-bacnet-stack/` - the **CAS BACnet Stack** as a git submodule
-  (private; Stack Pin `6.x` @ `69b6249f`, 6.0.23). After cloning, run
+  (private). After cloning, run
   `git submodule update --init --recursive`. Two things in it are used
   **in place**:
   - `adapters/python/` - the stack's Python adapter. `main.py` puts it on
@@ -52,7 +54,7 @@ can learn from and copy-paste. Favour clarity over cleverness.
     part of the licensed stack. If it is missing something, put the smallest
     marked workaround in this repository's own code and report it as an
     adapter defect.
-  - `bin/` - where the stack library is built (`CASBACnetStack_x64_Release.dll`
+  - `dist/` - where the stack library is installed (`CASBACnetStack_x64_Release.dll`
     / `libCASBACnetStack_x64_Release.so`) and where `main.py` loads it from.
 
 The `PROFILE-TABLE` block in README.md is generated from the example-series
@@ -61,7 +63,7 @@ repository's `docs/profile-table.md`. Edit it there, not here.
 ## Build
 
 No build step for Python. The stack library is built once from the submodule
-into its `bin/` (README.md "Build the CAS BACnet Stack library"):
+into its `dist/` (README.md "Build the CAS BACnet Stack library"):
 
 ```bash
 git submodule update --init --recursive
@@ -74,7 +76,7 @@ python -m py_compile main.py common/*.py tests/*.py
 
 CMake is the stack's only build: it no longer has `projects/msvs/` or
 `projects/linux/` (removed before `6.x` @ `29b83de6`). `cmake --install` puts
-the library in the submodule's `bin/`, where `main.py` loads it from. Always a
+the library in the submodule's `dist/`, where `main.py` loads it from. Always a
 customer-interface build, never the test-tool library.
 
 **The stack binary is never committed and never released.** `.gitignore`
@@ -89,7 +91,7 @@ No dependencies beyond the Python standard library - do not add a
 ## Run
 
 ```bash
-python main.py [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]   # python3 on Linux
+python main.py [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>]   # python3 on Linux
 python main.py --version
 ```
 
@@ -103,20 +105,26 @@ it).
   id 389; Protocol_Revision 30 (the stack's).
 - Implement **only** what the B-SS profile requires - but expose **every
   required property** of each object.
-- The sensor readings come from the **Simulation** in `main.py` section 2
-  (`sensor_simulation_tick()`); it is outside the BACnet Surface and labelled so
-  in the README. Its broken-wire hook is test-only
+  The one exception is DM-DCC-B (DeviceCommunicationControl, `main.py`
+  section 4), an extra every example in the series carries; README and PICS
+  mark it "not required by B-SS". `--dcc-password` is read in `main.py`
+  (the Python `common/` has no password helper), and so is its `--help` text,
+  printed after the shared help.
+- The sensor readings come from the **simulation** in `main.py` section 2
+  (`sensor_simulation_tick()`); it is not BACnet code, and the README says so.
+  Its broken-wire hook is test-only
   (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`, an environment variable naming a file)
   - never a command-line option or a menu key.
 - **Read-only.** WriteProperty is never enabled and there is no
   `BACnetStack_RegisterCallbackSetProperty*` call.
 - **Explicit library load**, like the C++ `LoadBACnetFunctions()`:
   `main()`'s `load_cas_bacnet_stack()` looks in the run directory (the folder of
-  `main.py`), then `submodules/cas-bacnet-stack/bin/`, does `ctypes.CDLL` +
+  `main.py`), then `submodules/cas-bacnet-stack/dist/`, does `ctypes.CDLL` +
   `bind()` before any `BACnetStack_*` call. Nothing imports or loads the stack
   at module import time. Without it (or if `ctypes` cannot load it) the example
   prints the series' missing-library message
-  (`helper.print_missing_stack_library()`, owner ruling 2b - do not reword it)
+  (`helper.print_missing_stack_library()`, the same text in every example of
+  the series - do not reword it)
   to stderr and exits 1, never a traceback; `--help` / `--version` still work.
 - Every `BACnetStack_*` setup call's return value is checked; a failure prints
   which call failed and `main()` returns 1.
@@ -124,8 +132,10 @@ it).
   alone on a catch-all `return False`; set it only where this device knows the
   read is wrong (the `State_Text` branch).
 - **Callbacks must be rooted.** Every `ctypes.CFUNCTYPE` object passed to a
-  `BACnetStack_RegisterCallback*` call is appended to
-  `cas_example_helper._callback_refs` first - never held only by a local.
+  `BACnetStack_RegisterCallback*` call is appended to a module-level list first
+  (`main.py`'s `g_property_callbacks`, the DeviceCommunicationControl
+  callback included; `common/`'s own private list for the transport
+  callbacks) - never held only by a local.
   CPython frees an unrooted one at once, and the next call into it crashes.
 - **The stack is single-threaded.** Nothing calls a `BACnetStack_*` function or
   touches the UDP socket from another thread. (`common/`'s piped-stdin reader
@@ -143,7 +153,7 @@ it).
 1. `python -m py_compile main.py common/*.py tests/*.py`.
 2. The Wire Tests (README "Wire Tests"):
    `python tests/run_wire_tests.py --port <n>` - discovery, the readings
-   following the Simulation, and the Failure Modes. It must end
+   following the simulation, the failure modes, and DeviceCommunicationControl. It must end
    `ALL WIRE TESTS PASSED`. A new check must fail with its feature removed
    (tests/README.md has the mutation tables).
 3. If you changed the objects or their properties, update `docs/objects.json`

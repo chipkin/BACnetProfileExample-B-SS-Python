@@ -8,6 +8,81 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+### Added
+
+- **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
+  `main.py` section 4 checks the optional password (empty = none required;
+  the lengths, then every byte, the rule of the C++ edition's
+  `PasswordMatches`) and accepts enable and disable-initiation; the service is
+  enabled and the callback registered (its ctypes wrapper kept in
+  `g_property_callbacks`). The README, PICS and VeriBACnet project files mark
+  it "not required by B-SS".
+- **`--dcc-password <string>`** sets that password at start-up (default empty:
+  no password required). `--help` lists it, and the start-up says when a
+  password is set.
+- **`tests/dcc_test.py`** (copied from the C++ edition): a wrong or missing
+  password is refused with `password-failure`, the deprecated `disable` with
+  `service-request-denied`; disable-initiation and enable with the right
+  password are accepted and the sensor keeps answering. Run by
+  `run_wire_tests.py`; `configuration_test.py` now expects `--dcc-password` in
+  `--help`.
+
+### Changed
+
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
+- The stack library is now found in the submodule's `dist/` folder, where 6.1.2's `cmake --install` puts it (it was `bin/`). The CI workflow, the run-time search and the build instructions all use `dist/`.
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, the new-device checklist, serving
+  property values, the property callbacks, the Network Port and the
+  `BACnetStack_Tick()` lifecycle. The README's "What is BACnet?" now points to
+  the BACnet primer, and its references list the documentation home.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **README in the series section order:** Windows and Linux prerequisites, the
+  binding explained once under Build ("How the Python binding works"), a note
+  that this port has no `--xml`, the Wire Tests defined; no history notes.
+- **Shorter comments in `main.py`:** the property callback section explains the
+  `error_code` argument and the stack's fallback in a few lines and links the
+  tutorial; the section headers say what each section does; the
+  Firmware_Revision and Object_Name comments are shorter. History notes and
+  comparisons with the C++ edition are gone (the README makes it once).
+- **`main.py` keeps its property callbacks alive in its own module-level list,
+  `g_property_callbacks`**, instead of appending to the private
+  `_callback_refs` list of `common/cas_example_helper.py`.
+- **Plain words instead of undefined terms** ("Simulation", "BACnet Surface",
+  "Failure Mode", "Peer", "Profile Function").
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve, and links the new-device checklist and the Network Port page.
+- **`tests/discovery_test.py`** describes its three named Network Port reads
+  instead of citing issue numbers, in its comments and check messages.
+- **TODO.md** no longer has a section about an internal test tool, and names a
+  stack issue without a link the reader cannot open.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step's comment no longer uses
+  internal terms.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
+
+### Fixed
+
+- A declined `Object_Name` reads back as `"Object <type>,<instance>"`, not
+  `"undefined"`: `main.py` and TUTORIAL.md now say so.
+- `get_property_unsigned_integer` no longer has a branch for the Network Port's
+  `APDU_Length`: the stack answers it for a BACnet/IP port and never asks.
+- `return_character_string` cuts a too-long string to `max_element_count - 1`
+  octets; the stack refuses a string that fills the whole buffer.
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+
 ## [1.2.1] - 2026-11-02
 
 Built on CAS BACnet Stack 6.x (`1e7dffe2b`).

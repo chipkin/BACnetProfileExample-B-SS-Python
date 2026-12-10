@@ -5,7 +5,9 @@ B-SS device's Profile Function is to report what it measures to any client that
 asks - ANSI/ASHRAE 135-2024 Annex L.4.5: "Ability to provide values for any of its
 BACnet objects upon request". So the tests ask for everything, the way a client
 discovering the device does; then ask again and again to see the readings follow
-the sensor Simulation; then break the sensor and ask what is wrong with it. They are written against the series' shared harness in
+the sensor Simulation; then break the sensor and ask what is wrong with it; then,
+as a management station, tell it to stop initiating (DeviceCommunicationControl, the
+one extra the example carries). They are written against the series' shared harness in
 [`../wiretest/`](../wiretest/README.md) (vendored, like `common/`); everything
 specific to this sensor is here. Python 3 standard library only - nothing to
 `pip install`.
@@ -72,8 +74,8 @@ folder, and the sensor wire is broken for as long as that file exists.
    property identifier for each property that exists within the object".
 4. Network Port 1's **`IP_DNS_Server` (406)**, **`FD_BBMD_Address` (418)** and
    **`FD_Subscription_Lifetime` (419)** are each listed and read as a value - one
-   check per issue (#20, #21, #22), the three reads Explorer 4.23.2.0 found
-   failing.
+   check each for the three reads Explorer 4.23.2.0 found failing at stack
+   6.0.21.
 5. Device **`Database_Revision`** reads 5: the stack starts it at 0 and adds one
    for each object added at start-up (the Device and its four objects), and
    nothing changes the object database afterwards (cl. 12.11; docs/PICS.md).
@@ -94,8 +96,8 @@ sensor is started three ways, then asked for `--help`:
    gets an I-Have from Device 389901 with that name (DM-DOB-B).
 3. **Boundaries:** an empty name and a 256-byte name each print a warning and
    keep the default; a 255-byte name (the limit) reads back whole.
-4. **`--help`** lists `--port`, `--deviceID` and `--deviceName`, and neither
-   `--dcc-password` (a B-SS has no DeviceCommunicationControl) nor `--xml`.
+4. **`--help`** lists `--port`, `--deviceID`, `--deviceName` and
+   `--dcc-password`, and not `--xml`.
 
 Mutation (2026-10-22, Windows): `get_property_character_string` serving the
 constant `DEVICE_NAME` instead of the configured name fails 3 of 17 checks (the
@@ -136,6 +138,27 @@ A sensor that answers every read with a constant passes every check of
    Reject UNRECOGNIZED_SERVICE (9), and the reading is not the written 99.0.
 4. **Repair the wire** (delete the file): Reliability back to
    `no-fault-detected` within 3 s, Status_Flags all FALSE, the reading moves again.
+
+## `dcc_test.py` - DeviceCommunicationControl, with a password (DM-DCC-B, an extra)
+
+B-SS does not require DM-DCC-B; the example carries it as an extra (`main.py`
+section 4). A smart sensor initiates nothing after its start-up I-Am, so there is
+no message to watch stop; the test checks what a management station sees.
+
+1. Started with `--dcc-password olive`: the console says a password is required,
+   and does not print it.
+2. **When it fails:** DISABLE_INITIATION with a wrong password, and with none ->
+   Error SECURITY / PASSWORD_FAILURE (4/26) (cl. 16.1.1.3.1); the deprecated
+   DISABLE with the right password -> Error SERVICES / SERVICE_REQUEST_DENIED
+   (5/29). The sensor still answers a ReadProperty.
+3. **DISABLE_INITIATION** with the right password -> SimpleACK, and the console
+   shows it; a ReadProperty and a Who-Is are still answered (cl. 16.1.2).
+4. **ENABLE** with the right password -> SimpleACK; the sensor answers.
+5. Started without `--dcc-password`: ENABLE with no password -> SimpleACK.
+
+Mutation (2026-12-05, Windows): with the DeviceCommunicationControl service not
+enabled, every DCC request gets Reject UNRECOGNIZED_SERVICE (9) and the
+password, DISABLE, DISABLE_INITIATION, ENABLE and console checks fail (5/13 pass).
 
 ## This port's mutation check
 
@@ -186,9 +209,9 @@ The UNKNOWN_OBJECT and UNKNOWN_PROPERTY checks have no example code to remove:
 they pin what the stack answers for this device, as clause 15.5.1.3.1 names it.
 
 
-## `discovery_test.py` fails without the #20-#22 fix
+## `discovery_test.py` fails without the stack fix for the three Network Port reads
 
-The fix for #20-#22 is in the stack, so "without the fix" is the old Stack Pin.
+The fix is in the stack, so "without the fix" is an older stack version.
 Run 2026-10-15, the same `main.cpp`, stack `6.x` @ `abd4cee1` (6.0.21) against
 `6.x` @ `64b2cfac5` (6.0.23):
 

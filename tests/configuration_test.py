@@ -18,8 +18,8 @@ four times, then asks it for --help:
                                        configured instance and name; 389001 is gone
     3. invalid names (empty, 256 bytes) -> a warning, and the default name; a
        255-byte name is accepted whole
-    4. --help lists --port, --deviceID and --deviceName, and neither --dcc-password
-       (a B-SS has no DeviceCommunicationControl) nor --xml (this port has no XML log)
+    4. --help lists --port, --deviceID, --deviceName and --dcc-password, and not --xml
+       (this port has no XML log)
 
 Exit code 0 = every check passed.
 """
@@ -127,11 +127,9 @@ def main():
         # 4. The help lists the options this example reads, and no other.
         shown = subprocess.run(setup.launch_command(args.exe) + ["--help"], stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, timeout=20).stdout
-        for option in ("--port", "--deviceID", "--deviceName"):
+        for option in ("--port", "--deviceID", "--deviceName", "--dcc-password"):
             record(f"--help lists {option}", option in shown, "not listed")
-        for option, why in (("--dcc-password", "a B-SS has no DeviceCommunicationControl"),
-                            ("--xml", "this port has no XML frame log")):
-            record(f"--help does not list {option} ({why})", option not in shown, "listed")
+        record("--help does not list --xml (this port has no XML frame log)", "--xml" not in shown, "listed")
     finally:
         client.close()
     return summary()

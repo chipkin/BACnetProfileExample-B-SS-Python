@@ -108,7 +108,7 @@ from common import cas_bacnet_stack_example_constants as c  # noqa: E402
 # 1. Configuration: the device's identity, its objects and their values
 # -----------------------------------------------------------------------------
 APP_NAME = "BACnet B-SS (Smart Sensor) Example - Python"
-APP_VERSION = "1.3.0\"
+APP_VERSION = "1.3.0"
 
 # The device instance. BACnet requires this to be configurable, so it defaults
 # to 389001 and can be overridden on the command line with --deviceID. Keep it

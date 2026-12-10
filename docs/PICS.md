@@ -18,7 +18,7 @@ see [README.md](../README.md).
 | **Vendor Identifier** | 389 |
 | **Product Name** | CAS BACnet Stack Example - B-SS (Python) |
 | **Product Model Number** | CAS BACnet Stack Example - B-SS |
-| **Application Software Version** | 1.2.1 |
+| **Application Software Version** | 1.3.0 |
 | **Firmware Revision** | 6.3.0.0 (the CAS BACnet Stack version) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |

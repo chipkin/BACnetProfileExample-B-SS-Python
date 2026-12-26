@@ -9,10 +9,8 @@ venv/
 .mypy_cache/
 *.log
 
-# The CAS BACnet Stack library is a BUILD ARTIFACT of the separately licensed stack, built
-# from the submodule into submodules/cas-bacnet-stack/dist/ (README.md "Build the CAS BACnet
-# Stack library"), and is never committed or released from this repository - whatever its
-# name or platform.
+# The CAS BACnet Stack is a separately licensed product: never commit it here, under any name.
+*.whl
 *.dll
 *.so
 *.so.*
@@ -22,6 +20,3 @@ venv/
 *.exp
 *.pdb
 *.node
-
-dist/
-smoke.log

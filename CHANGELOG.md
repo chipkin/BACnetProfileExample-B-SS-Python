@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-25
+
+The example runs on the package `cas-bacnet-stack` 6.4.0. On the network the device is the same.
+
+### Changed
+
+- `main.py` creates a `Device` and sets its values. The callbacks, the UDP socket and the library load of version 1 are gone: the package does that.
+- The stack is installed from a package file, not built from a git submodule. The submodule is removed.
+- `--dcc-password` has the default `example`; before, there was no password.
+- `--address` chooses the IPv4 address to use.
+- `common/` 2.0.0.
+
 ## [Unreleased]
 
 ### Changed

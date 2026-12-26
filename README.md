@@ -1,466 +1,176 @@
 # BACnet B-SS (Smart Sensor) - Python example
 
-A minimal, copy-paste-friendly example showing how to implement the BACnet
-**B-SS (BACnet Smart Sensor)** device profile in Python, using the
-[CAS BACnet Stack](https://store.chipkin.com/services/stacks/bacnet-stack). It
-listens on **BACnet/IP (UDP 47808)**, answers **ReadProperty** requests, and is
-discoverable via **Who-Is / I-Am**. Its three sensor readings change over time
-the way real ones do, and a broken sensor shows up as a **fault** a client can
-read. The sensors themselves are [simulated](#the-sensor-simulation);
-everything BACnet does with their readings is real.
+How to implement the BACnet **B-SS** device profile in Python with the
+[CAS BACnet Stack](https://store.chipkin.com/services/stacks/bacnet-stack). It is written to be read as a tutorial and copied from.
 
-It is the Python edition of
-[BACnetProfileExample-B-SS-CPP](https://github.com/chipkin/BACnetProfileExample-B-SS-CPP):
-the same device, checked by the same [Wire Tests](#wire-tests). It talks to the
-CAS BACnet Stack through the standard library's **`ctypes`**, using the stack's
-own Python adapter (see
-[How the Python binding works](#how-the-python-binding-works)).
+> **You need the CAS BACnet Stack to run it.** The stack is a commercial product from Chipkin, and it is **not** in this repository.
+> To license it: <https://store.chipkin.com/contact-us> or sales@chipkin.com. You can read everything here without it.
 
-- **[TUTORIAL.md](TUTORIAL.md)** - how to extend this example and how to review
-  it for conformance. Read it when you start turning this into your own device.
-- **[docs/PICS.md](docs/PICS.md)** - the Protocol Implementation Conformance
-  Statement: every object, every property, and who answers it.
+- **[TUTORIAL.md](TUTORIAL.md)** - how to turn this example into your own device.
+- **[docs/PICS.md](docs/PICS.md)** - the conformance statement: every object and property.
 
-> **Versions:** this document describes **example v1.3.0**, built and verified
-> against **CAS BACnet Stack 6.4.0** (`6.x` @ `1cafa459b`), at
-> **Protocol_Revision 30**, with the vendored Python `common/` helper at
-> **v1.2.0**. Running the example prints all three - if what it prints
-> disagrees with this line, trust the program and check `CHANGELOG.md`.
+> **Versions:** example **v2.0.0** with **CAS BACnet Stack 6.4.0** (the package `cas-bacnet-stack`), Protocol_Revision 30.
 
-## What is the B-SS (Smart Sensor) profile?
+## What is the B-SS profile?
 
-**B-SS (BACnet Smart Sensor)**, defined in Annex L of ANSI/ASHRAE 135, is the
-simplest BACnet device profile - the standard describes it as *"a simple
-sensing device with very limited resources."* It is meant for inexpensive,
-fixed-function sensors (temperature, humidity, occupancy, a contact, ...) that
-mostly just need to **report what they measure** when asked.
+A **B-SS (BACnet Smart Sensor)** is the simplest BACnet device profile: a small device that measures something and reports it when it
+is asked. It answers **ReadProperty** and it can be discovered. It need not take writes, raise alarms, run schedules or keep
+logs, and this example does none of that on purpose.
 
-A B-SS device answers **ReadProperty** and is discoverable. It does not have
-to support **WriteProperty** (a smart sensor is read-only), **alarming /
-event reporting**, **scheduling**, or **trending**, and this example
-implements none of them on purpose.
-
-**But it is still a full BACnet device.** Even the simplest profile must
-present the standard object model - a **Device** object, a **Network Port**
-object (every device needs one), and its sensor objects - and each object
-must expose all of its **required properties**. The CAS BACnet Stack
-generates most of those automatically (Object_Identifier, Object_Type,
-Status_Flags, Object_List, Protocol_*, ...); this example supplies the
-handful that are application-specific. The result is conformant for
-**Protocol_Revision 30**. [docs/PICS.md](docs/PICS.md) lists every property
-and who answers it.
-
-More: [the B-SS profile](https://bacnetstack.com/documentation/profiles/b-ss/) on
-bacnetstack.com, and [all the profiles](https://bacnetstack.com/profiles/).
+More: [the B-SS profile](https://bacnetstack.com/documentation/profiles/b-ss/) and
+[all the profiles](https://bacnetstack.com/profiles/) on bacnetstack.com.
 
 ## The device this example creates
 
 ```
-Device 389001  "Chipkin Example B-SS"   (Vendor 389 - Chipkin Automation Systems)
-    │
-    ├── Analog Input 1       "Bronze"      Present_Value  21.5 -> ramps 18.0 .. 26.0  (REAL, degrees Celsius)
-    ├── Binary Input 1       "Emerald"     Present_Value  toggles every 3 s     (0 = inactive / 1 = active)
-    ├── Multi-State Input 1  "Hot Pink"    Present_Value  1 -> 2 -> 3 every 4 s (state, 1..3)
-    └── Network Port 1       "Vermilion"   the BACnet/IP port     (required on every device)
+Device 389001  "Chipkin Example B-SS"
+    |-- Analog Input 1       "Bronze"      21.5, then ramps 18.0 .. 26.0  (degrees Celsius)
+    |-- Binary Input 1       "Emerald"     toggles every 3 s
+    |-- Multi-State Input 1  "Hot Pink"    On -> Off -> Auto, every 4 s
+    `-- Network Port 1       "Vermilion"   the BACnet/IP port (every device has one)
 ```
 
-## The scenario: a sensor a controller reads
+The colour names are a convention of this example series.
 
-What a B-SS is for, in one sentence, from Annex L.4.5 of ANSI/ASHRAE 135-2024:
-*"Ability to provide values for any of its BACnet objects upon request."* A
-controller or workstation (any BACnet client, or the Python client in
-[`tests/`](tests/README.md)) reads the sensor and gets what it is measuring
-**now**:
+## The scenario
 
-1. The client finds the sensor with **Who-Is** and reads its `Object_List`.
-2. It reads Analog Input 1 `Present_Value` - say `22.0` - and again a few
-   seconds later - `23.5`. The reading follows the (simulated) room
-   temperature, 0.5 C a second. Binary Input 1 and Multi-State Input 1 change
-   too.
-3. **When it fails - a broken sensor.** When the sensor wire breaks, the device
-   does not keep handing out a number as if nothing happened: Analog Input 1
-   `Reliability` reads `open-loop` (4) and the **FAULT** bit of `Status_Flags`
-   is TRUE - clause 12.2.7: FAULT is *"Logical TRUE (1) if the Reliability
-   property is present and does not have a value of NO_FAULT_DETECTED"*. The
-   reading stops changing. Repair the wire and `Reliability` returns to
-   `no-fault-detected`, FAULT clears, and the reading moves again.
-4. **When it fails - a request it cannot serve.** Reading an object or property
-   the sensor does not have, or an array element past the end, gets the error
-   clause 15.5.1.3.1 names (`unknown-object`, `unknown-property`,
-   `invalid-array-index`); a WriteProperty gets a **Reject**
-   `unrecognized-service`, because a B-SS is read-only.
+A controller or a workstation finds the sensor with **Who-Is**, reads its `Object_List`, and reads the present values again and
+again. They follow the (simulated) room.
 
-### The sensor simulation
+**When the sensor breaks**, the device does not keep handing out a number as if nothing had happened: `Reliability` of
+Analog Input 1 becomes `open-loop`, the FAULT bit of `Status_Flags` is set, and the last good value stays. Repair the
+wire and all three return to normal.
 
-A real smart sensor samples a thermistor, a contact and a selector switch. This
-example has none of them, so it **simulates** them - scaffolding that is not
-BACnet code, in section 2 of [`main.py`](main.py)
-(`sensor_simulation_tick()`, called beside `BACnetStack_Tick()`). Once a
-second:
+### What is simulated
 
-- the **temperature** (Analog Input 1) moves 0.5 C, ramping up to 26.0 and back
-  down to 18.0;
-- the **contact** (Binary Input 1) toggles every 3 s;
-- the **selector** (Multi-State Input 1) steps 1 -> 2 -> 3 -> 1 every 4 s.
+This example has no sensor, so section 2 of `main.py`, `SensorSimulation`, plays one. It is not BACnet code. On real
+hardware you replace that class: sample your sensor on a timer and set `point.value`.
 
-The **broken wire** is a test-only hook, not a feature: if the environment
-variable `CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE` names a file, the wire counts as
-broken for as long as that file exists. The [Wire Tests](#wire-tests) create and
-delete it.
-Nothing on the network can break the sensor.
-
-To port the example to hardware, replace `sensor_simulation_tick()` with your
-own sampling (on a timer - never block the BACnet callbacks on slow I/O), and
-set `Reliability` from your hardware's own diagnostics.
+The broken wire is a test hook, not a feature: while the file named by the environment variable
+`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE` exists, the wire counts as broken. Nothing on the network can do it.
 
 ## What this example supports
 
-The example implements the capabilities below: what the B-SS profile requires,
-plus one extra, marked as such, that the profile does not require.
-
 ### BIBBs (BACnet Interoperability Building Blocks)
 
-The first three are what the B-SS profile requires. DS-RP-B is the profile's defining BIBB; the two DM BIBBs make the
-device discoverable.
+| BIBB | Description |
+|---|---|
+| [DS-RP-B](https://bacnetstack.com/documentation/bibbs/ds-rp-b/) | Answers ReadProperty |
+| [DM-DDB-B](https://bacnetstack.com/documentation/bibbs/dm-ddb-b/) | Answers Who-Is with I-Am |
+| [DM-DOB-B](https://bacnetstack.com/documentation/bibbs/dm-dob-b/) | Answers Who-Has with I-Have |
+| [DM-DCC-B](https://bacnetstack.com/documentation/bibbs/dm-dcc-b/) | DeviceCommunicationControl: an **extra** that a B-SS does not need |
 
-| BIBB | Description | Supported |
-|------|-------------|:---------:|
-| [DS-RP-B](https://bacnetstack.com/documentation/bibbs/ds-rp-b/) | Data Sharing - ReadProperty - B | ✅ |
-| [DM-DDB-B](https://bacnetstack.com/documentation/bibbs/dm-ddb-b/) | Device Management - Dynamic Device Binding - B | ✅ |
-| [DM-DOB-B](https://bacnetstack.com/documentation/bibbs/dm-dob-b/) | Device Management - Dynamic Object Binding - B | ✅ |
-| [DM-DCC-B](https://bacnetstack.com/documentation/bibbs/dm-dcc-b/) | Device Management - DeviceCommunicationControl - B (extra, not required by B-SS) | ✅ |
-
-The extra, DM-DCC-B, lets a management station tell the device to stop and
-resume initiating messages
-([DeviceCommunicationControl](https://bacnetstack.com/documentation/using-the-stack/device-communication-control/)).
-A B-SS does not have to support it. Section 4 of [`main.py`](main.py) is
-all of it, so you can drop it if your device does not want it.
-
-### Services (executed / B-side)
+### Services
 
 | Service | Notes |
-|---------|-------|
-| ReadProperty | Responds to property reads (DS-RP-B). |
-| Who-Is / I-Am | Answers Who-Is with I-Am, and broadcasts an I-Am on start-up (DM-DDB-B). |
-| Who-Has / I-Have | Answers Who-Has with I-Have (DM-DOB-B). |
-| DeviceCommunicationControl | Stops/resumes initiating messages, with an optional password (DM-DCC-B, extra). |
+|---|---|
+| ReadProperty | |
+| Who-Is / I-Am | Also broadcasts one I-Am at start-up. |
+| Who-Has / I-Have | |
+| DeviceCommunicationControl | The extra. It requires the password. |
 
-### Object types
+Every other confirmed service, WriteProperty included, is rejected as unrecognized: a B-SS is read-only.
 
-| Object type | Instance | Name |
-|-------------|:--------:|------|
-| Device | 389001 | Chipkin Example B-SS |
-| Analog Input | 1 | Bronze |
-| Binary Input | 1 | Emerald |
-| Multi-State Input | 1 | Hot Pink |
-| Network Port | 1 | Vermilion |
+## How it is built
 
-Every required property of every object, and who answers it, is in
-[docs/PICS.md](docs/PICS.md).
-
-## Requires the CAS BACnet Stack (licensed product)
-
-This example **runs on the CAS BACnet Stack, which is a commercial Chipkin
-product** - it is not free or open source, and there is no public/trial build.
-The stack is referenced here as the **private** git submodule
-`submodules/cas-bacnet-stack`; you can only fetch it, and build the stack
-library this example loads, once you have a CAS BACnet Stack license and access
-to that repository. Neither the stack library nor the stack's adapter is part
-of this repository or of its releases.
-
-**To get the CAS BACnet Stack (and access to build this example), contact
-Chipkin:** <https://store.chipkin.com/services/stacks/bacnet-stack> or
-sales@chipkin.com.
-
-## What's in this repository
-
-This is a **self-contained** project. It ships:
-
-- `main.py` - the example device. Run it directly with `python main.py`.
-- `common/` - the shared Python helper (UDP, callbacks, CLI, keyboard)
-  vendored in.
-- `TODO.md` - known gaps and what is not implemented on purpose.
-- `docs/PICS.md` - the conformance statement, and `docs/objects.json`, the
-  input to its objects-and-properties generator.
-- `tests/` - the Wire Tests (see [Wire Tests](#wire-tests)), and `wiretest/`,
-  the series' shared Python harness they are written against (vendored, like
-  `common/`).
-- `submodules/cas-bacnet-stack/` - the **CAS BACnet Stack as a git submodule**
-  (private; requires a license - see above). `main.py` uses two things from it,
-  **in place**:
-  - its **Python adapter**, `adapters/python/`: `CASBACnetStackAdapter.py`
-    (the library name for this platform, and the BACnet enumerations) and
-    `CASBACnetStackAdapterBindings.py` (`bind()` and every `BACnetStack_*`
-    call, generated by the stack's `_ci_scripts/generate-python-adapter.js`).
-    `main.py` puts that folder on `sys.path`; nothing of it is copied into this
-    repository.
-  - the **stack library** you build into its `dist/` folder (below).
+The package `cas-bacnet-stack` contains the CAS BACnet Stack, compiled. There is no C++ to build and no callback to write for a simple
+device: you create a `Device`, add its objects, and set their values. The package opens the UDP port, answers clients on a
+thread of its own, and serves every required property.
 
 ## Prerequisites
 
-- **Python 3.8+** (`python --version`). No third-party packages - standard
-  library only (`ctypes`, `socket`, `signal`; `msvcrt` on Windows or
-  `termios`/`tty`/`fcntl` on POSIX for interactive keys).
-- Git (to fetch the stack submodule).
-- **To build the stack library** (below): **CMake 3.25 or later** (4.2 or
-  later for the stack's Visual Studio 2026 presets) - the stack's only build.
+- **Python 3.11 or later**, 64-bit on Windows (`python --version`).
+- **The package file** for your computer, from Chipkin: `cas_bacnet_stack-6.4.0-py3-none-win_amd64.whl` for Windows,
+  `...manylinux_2_17_x86_64.whl` for Linux on a PC, `...manylinux_2_17_aarch64.whl` for 64-bit ARM.
 
-### Windows
+Nothing else: no compiler, and no other package.
 
-- Visual Studio 2026 (or 2022) or its Build Tools with the C++ workload.
-
-### Linux
-
-- A C++17 toolchain (g++/clang++) and Ninja.
-
-## Build
+## Install and run
 
 ```bash
-git clone --recursive https://github.com/chipkin/BACnetProfileExample-B-SS-Python.git
+git clone https://github.com/chipkin/BACnetProfileExample-B-SS-Python.git
 cd BACnetProfileExample-B-SS-Python
+python -m venv .venv
+.venv\Scripts\activate            # Linux: source .venv/bin/activate
+python -m pip install C:\path\to\cas_bacnet_stack-6.4.0-py3-none-win_amd64.whl
+python main.py
 ```
 
-Already cloned without `--recursive`? Run `git submodule update --init --recursive`
-first.
+Do not copy the package file into this repository and commit it: it is a licensed product. `.gitignore` refuses it.
 
-There is **no compile step** for `main.py` itself - Python is interpreted.
-What you do have to build, once, is the **CAS BACnet Stack library** that
-`main.py` loads with `ctypes`.
+It prints:
 
-More: [Building the examples](https://bacnetstack.com/documentation/getting-started/building-the-examples/)
-and [stack presets](https://bacnetstack.com/documentation/configuration/presets/)
-on bacnetstack.com. This example uses a library built with the stack's default
-options. For a smaller library, the `STACK_OPTION_PROFILE_B_SS` preset turns on
-the services this example uses; choose its object types (Analog, Binary and
-Multi-State Input, Network Port) yourself.
-
-### Build the CAS BACnet Stack library
-
-`main.py` looks for the library - `CASBACnetStack_x64_Release.dll` on Windows,
-`libCASBACnetStack_x64_Release.so` on Linux - in two places, in this order:
-
-1. the **run directory**, the folder that holds `main.py`;
-2. a development checkout's `submodules/cas-bacnet-stack/dist/`, where building
-   the stack puts it.
-
-In a checkout, build it into the submodule's `dist/`. The stack has **one
-build, CMake** (`CMakeLists.txt` and `CMakePresets.json` in the submodule; its
-README's "Building and testing" and AGENTS.md "Building" list the presets).
-Each preset builds into `submodules/cas-bacnet-stack/build-<preset>/`, and
-`cmake --install build-<preset>` copies the library into the submodule's
-`dist/`, under exactly the name `main.py` loads. It is a customer-interface
-build (no test-tool exports). Run the commands from the submodule's folder,
-because `cmake --preset` reads `CMakePresets.json` from the current directory.
-
-**Windows** - the `windows-x64-dll` preset (Visual Studio 2026, CMake 4.2 or
-later; use `windows-x64-dll-vs2022` / `windows-x64-dll-vs2022-release` with
-Visual Studio 2022). PowerShell or a Developer Prompt:
-
-```powershell
-cd submodules\cas-bacnet-stack
-cmake --preset windows-x64-dll
-cmake --build --preset windows-x64-dll-release
-cmake --install build-windows-x64-dll --config Release   # -> dist\CASBACnetStack_x64_Release.dll
-cd ..\..
+```
+BACnet B-SS (Smart Sensor) Example - Python v2.0.0
+CAS BACnet Stack version: 6.4.0
+Common helper (common/) version: 2.0.0
+Warning: the password is the example's default, which everyone can read. Set your own with --dcc-password.
+FYI: DeviceCommunicationControl requires a password (--dcc-password).
+Device 389001 ("Chipkin Example B-SS") ready on 192.168.1.10:47808. Press h for help, q to quit.
 ```
 
-The install step copies the DLL only: its import library has the stack's
-static-library name and stays in the build tree; `main.py` does not need it.
+Allow UDP port 47808 through the firewall, or clients will not find the device.
 
-**Linux** - the `linux-x64-release-shared` preset (Ninja):
-
-```bash
-cd submodules/cas-bacnet-stack
-cmake --preset linux-x64-release-shared
-cmake --build --preset linux-x64-release-shared
-cmake --install build-linux-x64-release-shared   # -> dist/libCASBACnetStack_x64_Release.so
-cd ../..
-```
-
-The stack's own `.gitignore` already ignores `build-*/` and `dist/`, so the
-submodule stays clean.
-
-Do not commit the library to this repository: it is part of the licensed
-stack, this repository's `.gitignore` refuses every library file name, and CI
-never puts it into a release.
-
-### Releases do not include the stack
-
-A [release](https://github.com/chipkin/BACnetProfileExample-B-SS-Python/releases)
-is the example's source (`BACnetProfileExampleBSSPython.zip`) **without** the
-CAS BACnet Stack. Run on its own, it stops before any BACnet call, prints this
-to stderr and exits with code 1 (`--help` and `--version` still work):
+Without the package you get this instead:
 
 ```
 ERROR: This example cannot run without the CAS BACnet Stack library.
 
-  Missing file: CASBACnetStack_x64_Release.dll
-  Looked in:    C:\...\BACnetProfileExample-B-SS-Python
-                C:\...\BACnetProfileExample-B-SS-Python\submodules\cas-bacnet-stack\dist
-
-The CAS BACnet Stack is a commercially licensed (paid) library from Chipkin.
-It is not included in this release, so the example cannot start without it.
-
-  - To license the CAS BACnet Stack: https://store.chipkin.com/contact-us
-  - Licensed customers: build the library from the cas-bacnet-stack submodule
-    (see README.md) and place CASBACnetStack_x64_Release.dll next to this executable.
+  Missing package: cas-bacnet-stack
 ```
 
-A licensed customer running a release puts the stack next to `main.py`: the
-library built from the submodule (above), and the stack's two Python adapter
-files from the submodule's `adapters/python/` (`CASBACnetStackAdapter.py`,
-`CASBACnetStackAdapterBindings.py`) - `main.py` looks for those in its own
-folder first, too. CI checks the message on every build.
-
-### How the Python binding works
-
-The object model, the callbacks and what goes over the wire are the same as in
-the C++ edition. What differs is how Python reaches the stack, through
-`ctypes`:
-
-- **The adapter is used in place.** `main.py` puts
-  `submodules/cas-bacnet-stack/adapters/python/` on `sys.path` and imports the
-  stack's own adapter from there. It is generated from the stack's C headers;
-  a fix to it belongs in the stack, never in a copy here.
-- **An explicit load step.** `main.py` calls
-  `ctypes.CDLL(<run directory or submodule dist>/<libname>)` then `bind()`
-  itself, before any `BACnetStack_*` call (the C++ edition's
-  `LoadBACnetFunctions()`). A missing or unloadable library stops it there with
-  the missing-library message above, never a traceback.
-- **A separately built stack library.** There is no "compile the stack into the
-  executable" mode for Python. You build the shared library once, from the
-  submodule (above).
-- **`ctypes` POINTER out-parameters, indexed like a list.** Every
-  `Get*Property` callback receives `ctypes.POINTER` objects it writes with
-  `value[0] = ...`.
-- **Callbacks must be kept alive**: ctypes keeps no reference to a
-  `ctypes.CFUNCTYPE` wrapper, so one that nothing else references can be freed
-  while the stack still calls it. `main.py` keeps its property callbacks in the
-  module-level list `g_property_callbacks`, and `common/cas_example_helper.py`
-  does the same for the transport callbacks.
-
-## Run
-
-```bash
-python main.py
-python main.py --port 47824 --deviceID 12345 --deviceName "Chipkin Example B-SS Unit 2"
-```
-
-(`python3` on Linux.) Expected output:
-
-```
-BACnet B-SS (Smart Sensor) Example - Python v1.3.0
-CAS BACnet Stack version: 6.4.0.0
-Common helper (common/) version: 1.2.0
-FYI: Listening for BACnet/IP on UDP port 47808 (Network Port 1).
-TX 21 bytes to <subnet-broadcast>:47808 (broadcast) (Network Port 1)
-FYI: Device 389001 ("Chipkin Example B-SS") ready. Vendor ID 389. Press 'h' for help.
-```
-
-The `TX` line is the start-up I-Am the device broadcasts to announce itself. It
-goes to the **local subnet broadcast** address (computed from the Network Port's interface), not the global broadcast address. As
-clients talk to the device you'll see `RX ... bytes from ...` and
-`TX ... bytes to ...` lines showing the traffic.
-
-The device listens on UDP **47808** (BACnet/IP). Allow that port through your
-firewall. To use a different port, pass `--port` (see below).
+`--help` and `--version` work without it.
 
 ### Command-line options
 
+`python main.py --port 47809 --deviceID 12345`
+
 | Option | Default | Meaning |
-|--------|---------|---------|
-| `--port <n>` | `47808` | UDP port to listen on (BACnet/IP), 1..65535. An invalid value prints a warning and the default is used. |
-| `--deviceID <n>` | `389001` | The device's BACnet instance number, 0..4194302 (BACnet requires this to be configurable). An invalid value prints a warning and the default is used. |
-| `--deviceName <text>` | `Chipkin Example B-SS` | The Device object's `Object_Name`, 1..255 bytes, no control characters. It must be unique across the BACnet internetwork, so give every unit its own (BACnet requires it to be configurable, like the instance). An invalid value prints a warning and keeps the default. |
-| `--dcc-password <string>` | `""` (none) | The password DeviceCommunicationControl requires. Empty accepts any request. It crosses the wire in plaintext: a guard against accidents, not security. |
-| `--help`, `-h` | - | Show usage and exit. |
-| `--version` | - | Print the example, stack, and `common/` helper versions, then exit. |
+|---|---|---|
+| `--port <n>` | `47808` | The UDP port. |
+| `--address <ip>` | the address of the default route | The IPv4 address of this computer to use. Give it when the computer has several networks. `127.0.0.1` keeps all traffic on this computer. |
+| `--deviceID <n>` | `389001` | The device instance, 0..4194302. It must be unique on the whole BACnet network. |
+| `--deviceName <text>` | `Chipkin Example B-SS` | The device's name. It must be unique too. |
+| `--dcc-password <text>` | `example` | What a management station must send to silence the device. It crosses the network in plaintext: a guard against accidents, not security. |
+| `--help`, `--version` | | |
 
-The C++ edition's `--xml` option (XML output) is not in this port.
+### Keys
 
-### Interactive commands
-
-While the example runs, these keys are available:
-
-| Key | Action |
-|-----|--------|
-| `h` | Show the version information and this command list. |
-| `q` | Quit. |
-| up arrow | Nudge the simulated Analog Input 1 (`Bronze`) reading up by 1.1. |
-| down arrow | Nudge the simulated Analog Input 1 (`Bronze`) reading down by 1.1. |
-
-The up/down keys move the simulated temperature; the simulation carries on
-ramping from the new value, and a client re-reading it sees the change. With
-stdin redirected (a pipe) only `h` and `q` arrive - that is how the Wire Tests
-stop the example. Ctrl+C also shuts it down cleanly.
+`h` help, `q` quit, up and down move Analog Input 1 by 1.1. Ctrl+C also stops the example.
 
 ## Verify
 
-Use a BACnet client such as the
-[**CAS BACnet Explorer**](https://store.chipkin.com/products/tools/cas-bacnet-explorer):
+Use a BACnet client such as the [CAS BACnet Explorer](https://store.chipkin.com/products/tools/cas-bacnet-explorer).
 
-1. **Discover** - send a **Who-Is**. The device replies with **I-Am** from
-   instance **389001** (vendor **389**). It also broadcasts an I-Am at
-   start-up.
-2. **Browse the object model** - the device shows five objects: the Device
-   (`Chipkin Example B-SS`), the three sensors, and the Network Port
-   (`Vermilion`). Reading the Device's `Object_List` returns all five. The
-   Network Port reports BACnet/IP addressing - `IP_Address`,
-   `IP_Subnet_Mask`, `BACnet_IP_UDP_Port`, and a `MAC_Address` the stack
-   builds from them.
-3. **Read the Device** - ReadProperty `389001` -> `Object_Name` returns
-   `"Chipkin Example B-SS"`; `Protocol_Revision` returns `30`; `Description`
-   returns the profile description string.
-4. **Read a sensor** - ReadProperty Analog Input `1` -> `Present_Value`
-   returns the current simulated temperature (`21.5` at start-up, then 0.5
-   higher each second); read it again and it has moved. `Units` returns
-   `degrees-Celsius`; `Reliability` returns `no-fault-detected`;
-   `Status_Flags` returns all FALSE; `Out_Of_Service` returns `false`;
-   `Object_Name` returns `"Bronze"`. Repeat for Binary Input `1`
-   (`"Emerald"`, has `Polarity`) and Multi-State Input `1` (`"Hot Pink"`, has
-   `Number_Of_States` = 3). Every required property of every object is
-   readable.
-5. **Confirm the profile boundary** - a **WriteProperty** to any object is
-   rejected. That is correct: a B-SS Smart Sensor is read-only.
-6. **DeviceCommunicationControl** (the extra) `disable-initiation` -> accepted;
-   the device still answers reads. (The plain `disable` is answered
-   `service-request-denied` at Protocol_Revision >= 20 - a deprecation the
-   stack applies, not a quirk of this example.)
-
-For a property-by-property review against the conformance statement, see
-[TUTORIAL.md](TUTORIAL.md).
+1. **Discover.** Send a Who-Is: device 389001 answers, vendor 389.
+2. **Browse.** The `Object_List` names the objects above, and every property reads.
+3. **Read a sensor.** Analog Input 1 `Present_Value` moves 0.5 a second.
+4. **Try to write it.** The device rejects WriteProperty: a B-SS is read-only.
+5. **DeviceCommunicationControl** `disable-initiation` with the password `example` is accepted; with another one it is refused.
 
 ## Wire Tests
 
-The **Wire Tests** are the checks above, automated: Python scripts that start the
-example and act as a BACnet client, talking to it over BACnet/IP (UDP) from
-outside, as a real controller would. Python 3 standard library only.
-The scripts are the C++ reference's, with one change in how they start the
-example (`tests/bss_setup.py`'s `launch_command()`). `configuration_test.py`
-starts the example through that, and its `--help` check names the options this
-port reads (it has no `--xml`).
-
-| Script | What it proves |
-|---|---|
-| `discovery_test.py` | Who-Is, the Device's `Object_List`, then for every object its `Property_List` and a ReadProperty of every property it lists - every read comes back as a value. |
-| `configuration_test.py` | The Device's identity is configurable at start-up: with `--deviceID 389901 --deviceName "Chipkin Example B-SS Unit 2"`, Who-Is, ReadProperty `Object_Name` and Who-Has by name all see the configured instance and name (and 389001 is gone); without them, the defaults; an empty or 256-byte name keeps the default with a warning, a 255-byte one is kept whole. `--help` lists exactly the options the example reads. |
-| `sensing_test.py` | **What a B-SS is for.** Reads the three sensors again and again for 12 s; the readings follow the simulation (0.5 C steps, a toggle every 3 s, states in order). Fails against a sensor that serves constants. |
-| `failure_modes_test.py` | **When it fails.** Breaks the simulated sensor wire: `Reliability` `open-loop`, `Status_Flags` FAULT, a frozen reading; repairs it: all clear, the reading moves. Then the errors for an unknown object / property / array index, and the Reject for a WriteProperty. |
-| `dcc_test.py` | **The extra, DM-DCC-B.** Started with `--dcc-password`: a wrong or missing password is refused with `password-failure`, the deprecated `disable` with `service-request-denied`; `disable-initiation` and `enable` with the right password are accepted, and the sensor keeps answering reads and Who-Is. Started without it, no password is needed. |
-
-With the stack library built (above), run them all:
+The **Wire Tests** do this automatically. They are Python scripts (standard library only) that start the example on `127.0.0.1` and
+talk to it as a BACnet client.
 
 ```bash
 python tests/run_wire_tests.py
-python tests/run_wire_tests.py --port 47824 --exe "python3.10 main.py"
 ```
 
-`--exe` defaults to `main.py`, run with the Python that runs the tests; it may
-also be a whole command line. It ends with `ALL WIRE TESTS PASSED` (exit 0).
-CI runs it on Linux after the smoke test. [tests/README.md](tests/README.md)
-says what each check proves.
+| Script | What it proves |
+|---|---|
+| `discovery_test.py` | Who-Is, `Object_List`, then every property that every object lists reads as a value. |
+| `configuration_test.py` | `--deviceID` and `--deviceName` change the identity; a bad name keeps the default; `--help` lists every option. |
+| `sensing_test.py` | **What a B-SS is for.** The three readings follow the simulation for 12 s. |
+| `failure_modes_test.py` | **When it fails.** The broken wire; then the errors for an unknown object, property and array index, and the Reject of a write. |
+| `dcc_test.py` | DeviceCommunicationControl: a wrong or missing password is refused, the right one accepted; the sensor keeps answering. |
+
+It ends with `ALL WIRE TESTS PASSED` after about a minute.
 
 ## The BACnet profile example series
+
+This is the Python edition of [BACnetProfileExample-B-SS-CPP](https://github.com/chipkin/BACnetProfileExample-B-SS-CPP). The C# edition is
+[BACnetProfileExample-B-SS-CS](https://github.com/chipkin/BACnetProfileExample-B-SS-CS). All of them are the same device on the network.
 
 <!-- PROFILE-TABLE:BEGIN (the same table is in every example repository: change them all together) -->
 There is one example repository per standardized device profile in ASHRAE 135-2024 Annex L. An example marked ⛔ is blocked: the stack cannot yet perform that profile's function through its public API, and the example's README says what it does today. Pick the profile your device claims, then the language you build in. "Ask" means the example hasn't been built yet for that language - [contact Chipkin](https://store.chipkin.com/contact-us) if you need one.
@@ -552,18 +262,9 @@ Client-side profiles.
 
 ## References
 
-- **ANSI/ASHRAE Standard 135** (BACnet) - the protocol standard. Object model
-  (Clause 12), services (Clause 15), BACnet/IP (Annex J), device profiles
-  (Annex L). Purchase / preview via the [ASHRAE store](https://www.ashrae.org/technical-resources/standards-and-guidelines).
-- **What is BACnet?** - the BACnet primer:
-  <https://bacnetstack.com/documentation/getting-started/bacnet-primer/>.
-- **CAS BACnet Stack documentation** - <https://bacnetstack.com/documentation/>.
-- **CAS BACnet Stack** - product page:
-  <https://store.chipkin.com/services/stacks/bacnet-stack>.
-- **CAS BACnet Explorer** - client for testing this device:
-  <https://store.chipkin.com/products/tools/cas-bacnet-explorer>.
-- **Shared helper used by this example** - [`common/README.md`](common/README.md).
-- **The stack's language adapters** - `submodules/cas-bacnet-stack/adapters/README.md`.
+- **What is BACnet?** - <https://bacnetstack.com/documentation/getting-started/bacnet-primer/>
+- **CAS BACnet Stack documentation** - <https://bacnetstack.com/documentation/>
+- **ANSI/ASHRAE Standard 135**, the BACnet standard: device profiles are in Annex L.
 
-See also [TUTORIAL.md](TUTORIAL.md), [docs/PICS.md](docs/PICS.md),
-[CHANGELOG.md](CHANGELOG.md) and [TODO.md](TODO.md) (known gaps).
+See also [CHANGELOG.md](CHANGELOG.md) and [TODO.md](TODO.md). The example is public domain ([LICENSE](LICENSE)); the CAS BACnet
+Stack is a separate, licensed product.

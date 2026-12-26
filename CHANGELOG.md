@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- Updated to CAS BACnet Stack 6.x `1cafa459` (6.4.0, 2026-12-25); no example code
+  changed. The PICS Firmware Revision is now 6.4.0.0.
+- **VeriBACnet project** refreshed on stack 6.4.0: 52 tests selected, was 43. The run on 2026-12-25 (VeriBACnet 0.22.0, unattended): 35 PASS, 17 SKIP, 0 FAIL.
+  `tests/veribacnet/RESULTS.md` still describes an earlier run.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added

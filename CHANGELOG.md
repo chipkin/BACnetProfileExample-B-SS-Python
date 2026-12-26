@@ -6,9 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `tests/veribacnet/`: the VeriBACnet project fits version 2.0.0. The result is in its README.md; the outdated RESULTS.md is gone.
+
 ## [2.0.0] - 2026-12-25
 
-The example runs on the package `cas-bacnet-stack` 6.4.0. On the network the device is the same.
+The example runs on the package `cas-bacnet-stack` 6.4.0. On the network the device has the same objects, names and behaviour.
+A client sees these differences from version 1.3.0, all from the package:
+
+- Device: `APDU_Timeout` 4000 (was 10000), `Number_Of_APDU_Retries` 2 (was 3), `Max_Segments_Accepted` 44 (was 16), `Firmware_Revision` 6.4.0 (was 6.4.0.0).
+- `COV_Increment` on the analog objects and `Reliability` on BI 1 and MSI 1 are served.
 
 ### Changed
 

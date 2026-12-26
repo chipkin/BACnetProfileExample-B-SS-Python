@@ -1,75 +1,42 @@
 # VeriBACnet Project
 
-This folder is the **VeriBACnet Project** for the BACnet B-SS (Smart Sensor)
-Python example. VeriBACnet is Chipkin's BACnet conformance tool; it runs the BTL
-test plan (ANSI/ASHRAE 135.1) against a running BACnet device. The files here
-describe this example the way VeriBACnet's desktop app saves a project: which
-device to test, what that device is, and which tests apply to it. You can open
-the project in the app, or run it from the command line.
-
-Nothing in here is needed to build or run the example itself.
-
-## What is in the project
+The **VeriBACnet Project** of the BACnet B-SS example in Python. VeriBACnet is Chipkin's BACnet conformance tool; it runs the BTL test
+plan (ANSI/ASHRAE 135.1) against a running device. Nothing in here is needed to build or run the example.
 
 | File | What it is |
 |---|---|
-| `b-ss-python.project.json` | The project: its name and id, the device to test (address 127.0.0.1, UDP port 47824, device instance 389001), the profile (B-SS), and the list of selected tests. It names the other files. |
-| `b-ss-python.iut-description.json` | What the tests expect the device to be: its identity strings, the services and object types it supports, its segmentation and maximum APDU size, its objects, and the BIBBs it claims. Written from this example's `docs/PICS.md`, `docs/objects.json` and `main.py`. |
-| `b-ss-python.device-model.json` | The desktop app's view of the same device: the claimed BIBBs, the EPICS header (profile, product description), and the test settings. |
-| `b-ss-python.tpi` | The EPICS (the device's capabilities statement), consistent with `docs/PICS.md`. |
-| `b-ss-python.device-snapshot.json` | What VeriBACnet read from the running example (its objects and properties). The device's own network settings (IP address, subnet mask, gateway, DNS server, MAC address and the like) are replaced by the text `host-specific (not recorded)`. |
+| `b-ss-python.project.json` | The project: the device to test, the profile and the selected tests. |
+| `b-ss-python.iut-description.json` | What the tests expect of the device, its claimed BIBBs and options, and the password `example`, the example's public default. |
+| `b-ss-python.device-model.json` | The desktop app's view of the same device. |
+| `b-ss-python.tpi` | The EPICS, consistent with `docs/PICS.md`. |
+| `b-ss-python.device-snapshot.json` | What VeriBACnet read from the running example. |
 
-The files contain no machine names and no absolute paths, and the target is
-always `127.0.0.1`. In the EPICS, a property shown as `?` is one the tool could
-not decode from the device.
+If you change what the example does, change these files to match.
 
-If you change what the example does (a new object, a new service, a different
-identity string), change these files to match, the same way you would update
-`docs/PICS.md`.
+## How to run it
 
-## How to re-run it
-
-1. Build the CAS BACnet Stack library the example loads (see the top-level
-   README, "Build the CAS BACnet Stack library").
-2. Start it on UDP port 47824 with device instance 389001, from the root of
-   this repository:
+1. Start the example from the root of this repository:
 
    ```
-   python main.py --port 47824 --deviceID 389001
+   python main.py --port 47824 --deviceID 389001 --address 127.0.0.2
    ```
 
-   Wait until it prints `FYI: Device 389001 ("Chipkin Example B-SS") ready.`
-   Use port 47824, not the standard 47808, so the test does not collide with
-   other BACnet software on the machine. Leave it running.
-3. In a second terminal, from the root of this repository:
+2. In a second terminal, from the root of this repository:
 
    ```
-   VeriBACnet.exe --cli run --project tests/veribacnet/b-ss-python.project.json
+   VeriBACnet.exe --cli run --listen-port 47824 --project tests/veribacnet/b-ss-python.project.json
    ```
 
-4. Stop the example when the run has finished.
+3. Stop the example when the run has finished. VeriBACnet does not start or stop it.
 
-VeriBACnet does not start or stop the example; you do.
+**The address and the port matter.** The example broadcasts to its own UDP port. VeriBACnet on the same computer hears that only on the
+same port, so the example uses `127.0.0.2` and VeriBACnet listens on port 47824. Without this, every test that waits for a broadcast,
+such as an I-Am, fails.
 
-## Where the results go
+Each run writes a results folder under `tests/veribacnet/veribacnet-output/`. It holds packet captures, so do not commit it.
 
-Each run writes its own **Results Folder**: the report (`report.md` and
-`report.json`), the findings (`findings.json`), a summary of the run
-(`run.json`), and the evidence for every test (a packet capture and a decoded
-wire log). By default it is a new, time-stamped folder under
-`tests/veribacnet/veribacnet-output/`, which git ignores. Pass
-`--out-dir <folder>` to put it somewhere else. The evidence holds the IP
-addresses of the machine that ran the test, so do not commit it or publish it.
+## Last result
 
-## What "BTL-clean" means
+VeriBACnet 0.22.0, CAS BACnet Stack 6.4.0, 2026-12-25: 54 tests, 37 PASS, 17 SKIP, 0 FAIL.
 
-A run executes the BTL tests that apply to this example's profile and BIBBs.
-The example is **BTL-clean** when, on the transport tested, no failure or error
-is the example's own fault, every other failure or error is tracked, and every
-skipped test has a stated reason (for example, it needs hardware the example
-does not simulate). Each failure, error or coverage gap is recorded as a
-**Finding**, so a result that is not clean tells you exactly what to look at.
-
-BTL-clean is a statement about this tool's test run. It is not BTL
-certification, which is granted by a BACnet Testing Laboratory; the example
-has not been submitted for certification.
+This is a test run with this tool. It is not BTL certification.

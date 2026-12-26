@@ -3,22 +3,23 @@
     {
       "enabled": true,
       "id": "DS-RP-B",
-      "provenance": "user-entered"
+      "provenance": "derived",
+      "requiredByProfile": true
     },
     {
       "enabled": true,
       "id": "DM-DDB-B",
-      "provenance": "user-entered"
+      "provenance": "derived"
     },
     {
       "enabled": true,
       "id": "DM-DOB-B",
-      "provenance": "user-entered"
+      "provenance": "derived"
     },
     {
       "enabled": true,
       "id": "DM-DCC-B",
-      "provenance": "user-entered"
+      "provenance": "derived"
     }
   ],
   "epicsHeader": {
@@ -36,36 +37,21 @@
     },
     "productDescription": {
       "provenance": "user-entered",
-      "value": "A minimal read-only BACnet/IP sensing device built on the CAS BACnet Stack. It presents three sensor objects (Analog Input, Binary Input, Multi-State Input) whose readings follow a sensor Simulation, answers ReadProperty for every required property of every object, reports a broken sensor through Analog Input 1's Reliability and the FAULT bit of Status_Flags, and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It also executes DeviceCommunicationControl, an extra B-SS does not require. It is a tutorial for implementers of the B-SS profile."
+      "value": ""
     },
     "productName": {
       "provenance": "user-entered",
-      "value": "CAS BACnet Stack Example - B-SS (Python)"
+      "value": ""
     },
     "specialFunctionality": {
       "provenance": "derived",
       "value": "none"
     }
   },
-  "identityMutations": [
-    {
-      "included": true,
-      "notes": "The Device object is the only object whose identity can change, and only by start-up configuration: restart the example with --deviceID <n> or --deviceName <text>. It executes no WriteProperty, so nothing changes over the network.",
-      "objectIdentifier": {
-        "instance": 389001,
-        "type": "device"
-      },
-      "provenance": "user-entered",
-      "safeAlternateObjectIdentifier": {
-        "instance": 389901,
-        "type": "device"
-      },
-      "safeAlternateObjectName": "Chipkin Example B-SS Alt"
-    }
-  ],
+  "identityMutations": [],
   "infra": {
     "dccPassword": {
-      "provenance": "user-entered",
+      "provenance": "derived",
       "value": ""
     },
     "failTimes": {
@@ -77,7 +63,7 @@
         ],
         [
           "Internal Processing Fail Time",
-          2
+          5
         ],
         [
           "Minimum ON/OFF Time",
@@ -85,7 +71,7 @@
         ],
         [
           "Schedule Evaluation Fail Time",
-          2
+          10
         ],
         [
           "External Command Fail Time",
@@ -105,7 +91,7 @@
         ],
         [
           "Unconfirmed Response Fail Time",
-          4
+          5
         ],
         [
           "Activate Changes Fail Time",
@@ -138,13 +124,13 @@
       }
     },
     "reinitializePassword": {
-      "provenance": "user-entered",
+      "provenance": "derived",
       "value": ""
     },
     "timeouts": {
-      "provenance": "derived",
+      "provenance": "captured",
       "value": {
-        "apdu": 3000,
+        "apdu": 4000,
         "reply": 1000,
         "segment": 1000
       }
@@ -189,6 +175,56 @@
       ]
     }
   },
-  "testPoints": [],
-  "updatedAt": "2026-10-21T06:29:13.209Z"
+  "snapshotCapturedAt": "2026-12-26T02:35:28.148Z",
+  "testPoints": [
+    {
+      "included": false,
+      "kind": "writable",
+      "notes": "Out_Of_Service: writable on this object only if the vendor allows it; include after checking",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "analogInput"
+      },
+      "propertyIdentifier": "outOfService",
+      "provenance": "derived",
+      "writePriority": 16
+    },
+    {
+      "included": false,
+      "kind": "writable",
+      "notes": "Out_Of_Service: writable on this object only if the vendor allows it; include after checking",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "binaryInput"
+      },
+      "propertyIdentifier": "outOfService",
+      "provenance": "derived",
+      "writePriority": 16
+    },
+    {
+      "included": false,
+      "kind": "writable",
+      "notes": "Out_Of_Service: writable on this object only if the vendor allows it; include after checking",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "multiStateInput"
+      },
+      "propertyIdentifier": "outOfService",
+      "provenance": "derived",
+      "writePriority": 16
+    },
+    {
+      "included": false,
+      "kind": "writable",
+      "notes": "Out_Of_Service: writable on this object only if the vendor allows it; include after checking",
+      "objectIdentifier": {
+        "instance": 1,
+        "type": "networkPort"
+      },
+      "propertyIdentifier": "outOfService",
+      "provenance": "derived",
+      "writePriority": 16
+    }
+  ],
+  "updatedAt": "2026-12-26T02:35:33.917Z"
 }

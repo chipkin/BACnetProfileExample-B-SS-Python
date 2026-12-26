@@ -20,3 +20,6 @@ venv/
 *.exp
 *.pdb
 *.node
+
+# VeriBACnet results hold packet captures of your network.
+tests/veribacnet/veribacnet-output/

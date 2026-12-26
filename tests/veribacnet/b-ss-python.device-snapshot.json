@@ -1,51 +1,45 @@
 {
-  "capturedAt": "2026-12-25T23:09:51.628Z",
-  "derivedBibbs": [
-    "DM-DCC-B",
-    "DM-DDB-B",
-    "DM-DOB-B",
-    "DS-RP-B"
-  ],
-  "errors": [],
-  "iam": {
-    "address": "127.0.0.1",
-    "deviceInstance": 389001,
-    "maxApdu": 1476,
+  "capturedAt": "2026-12-26T02:35:28.148Z",
+  "target": {
+    "address": "127.0.0.2",
     "port": 47824,
-    "segmentation": "both",
-    "vendorId": 389
+    "deviceInstance": 389001
   },
   "identity": {
-    "applicationSoftwareVersion": "1.3.0",
-    "firmwareRevision": "6.4.0.0",
-    "modelName": "CAS BACnet Stack Example - B-SS",
     "objectName": "Chipkin Example B-SS",
-    "protocolRevision": 30,
-    "protocolVersion": 1,
+    "vendorName": "Chipkin Automation Systems",
     "vendorId": 389,
-    "vendorName": "Chipkin Automation Systems"
+    "modelName": "CAS BACnet Stack Example - B-SS",
+    "firmwareRevision": "6.4.0",
+    "applicationSoftwareVersion": "2.0.0",
+    "protocolVersion": 1,
+    "protocolRevision": 30
   },
-  "maxApduLengthAccepted": 1476,
-  "objectTypesSupported": [
-    "analogInput",
-    "binaryInput",
-    "device",
-    "multiStateInput",
-    "networkPort"
+  "pollPath": "rp-per-property",
+  "pollWarnings": [
+    "Who-Is (instance 389001 only): no I-Am from device 389001 within 3000ms (timeout) — proceeding by address"
   ],
   "objects": [
     {
       "objectIdentifier": {
-        "instance": 1,
-        "type": "analogInput"
+        "type": "analogInput",
+        "instance": 1
       },
+      "propertyList": [
+        "covIncrement",
+        "eventState",
+        "outOfService",
+        "presentValue",
+        "reliability",
+        "statusFlags",
+        "units"
+      ],
       "properties": {
-        "eventState": {
+        "objectName": {
           "status": "ok",
           "value": {
-            "name": "normal",
-            "tag": "enumerated",
-            "value": 0
+            "tag": "characterString",
+            "value": "Bronze"
           }
         },
         "objectIdentifier": {
@@ -53,16 +47,24 @@
           "value": {
             "tag": "objectIdentifier",
             "value": {
-              "instance": 1,
-              "type": "analogInput"
+              "type": "analogInput",
+              "instance": 1
             }
           }
         },
-        "objectName": {
+        "covIncrement": {
           "status": "ok",
           "value": {
-            "tag": "characterString",
-            "value": "Bronze"
+            "tag": "real",
+            "value": 0.1
+          }
+        },
+        "eventState": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "normal"
           }
         },
         "outOfService": {
@@ -76,15 +78,15 @@
           "status": "ok",
           "value": {
             "tag": "real",
-            "value": 22
+            "value": 24
           }
         },
         "reliability": {
           "status": "ok",
           "value": {
-            "name": "noFaultDetected",
             "tag": "enumerated",
-            "value": 0
+            "value": 0,
+            "name": "noFaultDetected"
           }
         },
         "statusFlags": {
@@ -102,33 +104,32 @@
         "units": {
           "status": "ok",
           "value": {
-            "name": "degreesCelsius",
             "tag": "enumerated",
-            "value": 62
+            "value": 62,
+            "name": "degreesCelsius"
           }
         }
+      }
+    },
+    {
+      "objectIdentifier": {
+        "type": "binaryInput",
+        "instance": 1
       },
       "propertyList": [
         "eventState",
         "outOfService",
+        "polarity",
         "presentValue",
         "reliability",
-        "statusFlags",
-        "units"
-      ]
-    },
-    {
-      "objectIdentifier": {
-        "instance": 1,
-        "type": "binaryInput"
-      },
+        "statusFlags"
+      ],
       "properties": {
-        "eventState": {
+        "objectName": {
           "status": "ok",
           "value": {
-            "name": "normal",
-            "tag": "enumerated",
-            "value": 0
+            "tag": "characterString",
+            "value": "Emerald"
           }
         },
         "objectIdentifier": {
@@ -136,16 +137,17 @@
           "value": {
             "tag": "objectIdentifier",
             "value": {
-              "instance": 1,
-              "type": "binaryInput"
+              "type": "binaryInput",
+              "instance": 1
             }
           }
         },
-        "objectName": {
+        "eventState": {
           "status": "ok",
           "value": {
-            "tag": "characterString",
-            "value": "Emerald"
+            "tag": "enumerated",
+            "value": 0,
+            "name": "normal"
           }
         },
         "outOfService": {
@@ -158,17 +160,25 @@
         "polarity": {
           "status": "ok",
           "value": {
-            "name": "normal",
             "tag": "enumerated",
-            "value": 0
+            "value": 0,
+            "name": "normal"
           }
         },
         "presentValue": {
           "status": "ok",
           "value": {
-            "name": "inactive",
             "tag": "enumerated",
-            "value": 0
+            "value": 1,
+            "name": "active"
+          }
+        },
+        "reliability": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "noFaultDetected"
           }
         },
         "statusFlags": {
@@ -183,21 +193,53 @@
             ]
           }
         }
-      },
-      "propertyList": [
-        "eventState",
-        "outOfService",
-        "polarity",
-        "presentValue",
-        "statusFlags"
-      ]
+      }
     },
     {
       "objectIdentifier": {
-        "instance": 389001,
-        "type": "device"
+        "type": "device",
+        "instance": 389001
       },
+      "propertyList": [
+        "apduSegmentTimeout",
+        "apduTimeout",
+        "applicationSoftwareVersion",
+        "description",
+        "deviceAddressBinding",
+        "firmwareRevision",
+        "maxApduLengthAccepted",
+        "modelName",
+        "numberOfApduRetries",
+        "objectList",
+        "protocolObjectTypesSupported",
+        "protocolServicesSupported",
+        "protocolVersion",
+        "segmentationSupported",
+        "systemStatus",
+        "vendorIdentifier",
+        "vendorName",
+        "protocolRevision",
+        "databaseRevision",
+        "maxSegmentsAccepted"
+      ],
       "properties": {
+        "objectName": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "Chipkin Example B-SS"
+          }
+        },
+        "objectIdentifier": {
+          "status": "ok",
+          "value": {
+            "tag": "objectIdentifier",
+            "value": {
+              "type": "device",
+              "instance": 389001
+            }
+          }
+        },
         "apduSegmentTimeout": {
           "status": "ok",
           "value": {
@@ -209,21 +251,14 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 10000
+            "value": 4000
           }
         },
         "applicationSoftwareVersion": {
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "1.3.0"
-          }
-        },
-        "databaseRevision": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 5
+            "value": "2.0.0"
           }
         },
         "description": {
@@ -244,7 +279,7 @@
           "status": "ok",
           "value": {
             "tag": "characterString",
-            "value": "6.4.0.0"
+            "value": "6.4.0"
           }
         },
         "maxApduLengthAccepted": {
@@ -252,13 +287,6 @@
           "value": {
             "tag": "unsignedInt",
             "value": 1476
-          }
-        },
-        "maxSegmentsAccepted": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 16
           }
         },
         "modelName": {
@@ -272,17 +300,7 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 3
-          }
-        },
-        "objectIdentifier": {
-          "status": "ok",
-          "value": {
-            "tag": "objectIdentifier",
-            "value": {
-              "instance": 389001,
-              "type": "device"
-            }
+            "value": 2
           }
         },
         "objectList": {
@@ -293,46 +311,39 @@
               {
                 "tag": "objectIdentifier",
                 "value": {
-                  "instance": 1,
-                  "type": "analogInput"
+                  "type": "analogInput",
+                  "instance": 1
                 }
               },
               {
                 "tag": "objectIdentifier",
                 "value": {
-                  "instance": 1,
-                  "type": "binaryInput"
+                  "type": "binaryInput",
+                  "instance": 1
                 }
               },
               {
                 "tag": "objectIdentifier",
                 "value": {
-                  "instance": 389001,
-                  "type": "device"
+                  "type": "device",
+                  "instance": 389001
                 }
               },
               {
                 "tag": "objectIdentifier",
                 "value": {
-                  "instance": 1,
-                  "type": "multiStateInput"
+                  "type": "multiStateInput",
+                  "instance": 1
                 }
               },
               {
                 "tag": "objectIdentifier",
                 "value": {
-                  "instance": 1,
-                  "type": "networkPort"
+                  "type": "networkPort",
+                  "instance": 1
                 }
               }
             ]
-          }
-        },
-        "objectName": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "Chipkin Example B-SS"
           }
         },
         "protocolObjectTypesSupported": {
@@ -408,13 +419,6 @@
             ]
           }
         },
-        "protocolRevision": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 30
-          }
-        },
         "protocolServicesSupported": {
           "status": "ok",
           "value": {
@@ -483,17 +487,17 @@
         "segmentationSupported": {
           "status": "ok",
           "value": {
-            "name": "segmentedBoth",
             "tag": "enumerated",
-            "value": 0
+            "value": 0,
+            "name": "segmentedBoth"
           }
         },
         "systemStatus": {
           "status": "ok",
           "value": {
-            "name": "operational",
             "tag": "enumerated",
-            "value": 0
+            "value": 0,
+            "name": "operational"
           }
         },
         "vendorIdentifier": {
@@ -509,50 +513,50 @@
             "tag": "characterString",
             "value": "Chipkin Automation Systems"
           }
-        }
-      },
-      "propertyList": [
-        "apduSegmentTimeout",
-        "apduTimeout",
-        "applicationSoftwareVersion",
-        "description",
-        "deviceAddressBinding",
-        "firmwareRevision",
-        "maxApduLengthAccepted",
-        "modelName",
-        "numberOfApduRetries",
-        "objectList",
-        "protocolObjectTypesSupported",
-        "protocolServicesSupported",
-        "protocolVersion",
-        "segmentationSupported",
-        "systemStatus",
-        "vendorIdentifier",
-        "vendorName",
-        "protocolRevision",
-        "databaseRevision",
-        "maxSegmentsAccepted"
-      ]
-    },
-    {
-      "objectIdentifier": {
-        "instance": 1,
-        "type": "multiStateInput"
-      },
-      "properties": {
-        "eventState": {
-          "status": "ok",
-          "value": {
-            "name": "normal",
-            "tag": "enumerated",
-            "value": 0
-          }
         },
-        "numberOfStates": {
+        "protocolRevision": {
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 3
+            "value": 30
+          }
+        },
+        "databaseRevision": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 5
+          }
+        },
+        "maxSegmentsAccepted": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 44
+          }
+        }
+      }
+    },
+    {
+      "objectIdentifier": {
+        "type": "multiStateInput",
+        "instance": 1
+      },
+      "propertyList": [
+        "eventState",
+        "numberOfStates",
+        "outOfService",
+        "presentValue",
+        "reliability",
+        "stateText",
+        "statusFlags"
+      ],
+      "properties": {
+        "objectName": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "Hot Pink"
           }
         },
         "objectIdentifier": {
@@ -560,16 +564,24 @@
           "value": {
             "tag": "objectIdentifier",
             "value": {
-              "instance": 1,
-              "type": "multiStateInput"
+              "type": "multiStateInput",
+              "instance": 1
             }
           }
         },
-        "objectName": {
+        "eventState": {
           "status": "ok",
           "value": {
-            "tag": "characterString",
-            "value": "Hot Pink"
+            "tag": "enumerated",
+            "value": 0,
+            "name": "normal"
+          }
+        },
+        "numberOfStates": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 3
           }
         },
         "outOfService": {
@@ -583,7 +595,15 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 1
+            "value": 2
+          }
+        },
+        "reliability": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "noFaultDetected"
           }
         },
         "stateText": {
@@ -618,257 +638,12 @@
             ]
           }
         }
-      },
-      "propertyList": [
-        "eventState",
-        "numberOfStates",
-        "outOfService",
-        "presentValue",
-        "stateText",
-        "statusFlags"
-      ]
+      }
     },
     {
       "objectIdentifier": {
-        "instance": 1,
-        "type": "networkPort"
-      },
-      "properties": {
-        "apduLength": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 1476
-          }
-        },
-        "bacnetIpMode": {
-          "status": "ok",
-          "value": {
-            "name": "normal",
-            "tag": "enumerated",
-            "value": 0
-          }
-        },
-        "bacnetIpUdpPort": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 47824
-          }
-        },
-        "bbmdAcceptFdRegistrations": {
-          "status": "ok",
-          "value": {
-            "tag": "boolean",
-            "value": false
-          }
-        },
-        "bbmdBroadcastDistributionTable": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "bbmdForeignDeviceTable": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "changesPending": {
-          "status": "ok",
-          "value": {
-            "tag": "boolean",
-            "value": false
-          }
-        },
-        "command": {
-          "status": "ok",
-          "value": {
-            "name": "idle",
-            "tag": "enumerated",
-            "value": 0
-          }
-        },
-        "commandValidationResult": {
-          "status": "ok",
-          "value": {
-            "tag": "constructed",
-            "value": [
-              {
-                "tag": "constructed",
-                "value": [
-                  {
-                    "tag": "date",
-                    "value": {
-                      "day": 255,
-                      "month": 255,
-                      "weekday": 255,
-                      "year": 2155
-                    }
-                  },
-                  {
-                    "tag": "time",
-                    "value": {
-                      "hour": 255,
-                      "hundredths": 255,
-                      "minute": 255,
-                      "second": 255
-                    }
-                  }
-                ]
-              },
-              {
-                "tag": "constructed",
-                "value": [
-                  {
-                    "name": "object",
-                    "tag": "enumerated",
-                    "value": 1
-                  },
-                  {
-                    "name": "success",
-                    "tag": "enumerated",
-                    "value": 84
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "fdBbmdAddress": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "fdSubscriptionLifetime": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 0
-          }
-        },
-        "ipAddress": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "ipDefaultGateway": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "ipDnsServer": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "ipSubnetMask": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "linkSpeed": {
-          "status": "ok",
-          "value": {
-            "tag": "real",
-            "value": 0
-          }
-        },
-        "macAddress": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "host-specific (not recorded)"
-          }
-        },
-        "networkNumber": {
-          "status": "ok",
-          "value": {
-            "tag": "unsignedInt",
-            "value": 0
-          }
-        },
-        "networkNumberQuality": {
-          "status": "ok",
-          "value": {
-            "name": "unknown",
-            "tag": "enumerated",
-            "value": 0
-          }
-        },
-        "networkType": {
-          "status": "ok",
-          "value": {
-            "name": "ipv4",
-            "tag": "enumerated",
-            "value": 5
-          }
-        },
-        "objectIdentifier": {
-          "status": "ok",
-          "value": {
-            "tag": "objectIdentifier",
-            "value": {
-              "instance": 1,
-              "type": "networkPort"
-            }
-          }
-        },
-        "objectName": {
-          "status": "ok",
-          "value": {
-            "tag": "characterString",
-            "value": "Vermilion"
-          }
-        },
-        "outOfService": {
-          "status": "ok",
-          "value": {
-            "tag": "boolean",
-            "value": false
-          }
-        },
-        "protocolLevel": {
-          "status": "ok",
-          "value": {
-            "name": "bacnetApplication",
-            "tag": "enumerated",
-            "value": 2
-          }
-        },
-        "reliability": {
-          "status": "ok",
-          "value": {
-            "name": "noFaultDetected",
-            "tag": "enumerated",
-            "value": 0
-          }
-        },
-        "statusFlags": {
-          "status": "ok",
-          "value": {
-            "tag": "bitString",
-            "value": [
-              false,
-              false,
-              false,
-              false
-            ]
-          }
-        }
+        "type": "networkPort",
+        "instance": 1
       },
       "propertyList": [
         "outOfService",
@@ -895,11 +670,257 @@
         "networkType",
         "protocolLevel",
         "commandValidationResult"
-      ]
+      ],
+      "properties": {
+        "objectName": {
+          "status": "ok",
+          "value": {
+            "tag": "characterString",
+            "value": "Vermilion"
+          }
+        },
+        "objectIdentifier": {
+          "status": "ok",
+          "value": {
+            "tag": "objectIdentifier",
+            "value": {
+              "type": "networkPort",
+              "instance": 1
+            }
+          }
+        },
+        "outOfService": {
+          "status": "ok",
+          "value": {
+            "tag": "boolean",
+            "value": false
+          }
+        },
+        "reliability": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "noFaultDetected"
+          }
+        },
+        "statusFlags": {
+          "status": "ok",
+          "value": {
+            "tag": "bitString",
+            "value": [
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        },
+        "apduLength": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 1476
+          }
+        },
+        "ipAddress": {
+          "status": "ok",
+          "value": {
+            "tag": "octetString",
+            "hex": "7f000002"
+          }
+        },
+        "ipDefaultGateway": {
+          "status": "ok",
+          "value": {
+            "tag": "octetString",
+            "hex": "00000000"
+          }
+        },
+        "ipDnsServer": {
+          "status": "ok",
+          "value": {
+            "tag": "octetString",
+            "hex": "00000000"
+          }
+        },
+        "bacnetIpMode": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "normal"
+          }
+        },
+        "ipSubnetMask": {
+          "status": "ok",
+          "value": {
+            "tag": "octetString",
+            "hex": "ff000000"
+          }
+        },
+        "bacnetIpUdpPort": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 47824
+          }
+        },
+        "bbmdAcceptFdRegistrations": {
+          "status": "ok",
+          "value": {
+            "tag": "boolean",
+            "value": false
+          }
+        },
+        "bbmdBroadcastDistributionTable": {
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": []
+          }
+        },
+        "bbmdForeignDeviceTable": {
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": []
+          }
+        },
+        "changesPending": {
+          "status": "ok",
+          "value": {
+            "tag": "boolean",
+            "value": false
+          }
+        },
+        "command": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "idle"
+          }
+        },
+        "fdBbmdAddress": {
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": [
+              {
+                "tag": "null"
+              },
+              {
+                "tag": "unsignedInt",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "fdSubscriptionLifetime": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 0
+          }
+        },
+        "linkSpeed": {
+          "status": "ok",
+          "value": {
+            "tag": "real",
+            "value": 0
+          }
+        },
+        "macAddress": {
+          "status": "ok",
+          "value": {
+            "tag": "octetString",
+            "hex": "7f000002bad0"
+          }
+        },
+        "networkNumber": {
+          "status": "ok",
+          "value": {
+            "tag": "unsignedInt",
+            "value": 0
+          }
+        },
+        "networkNumberQuality": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 0,
+            "name": "unknown"
+          }
+        },
+        "networkType": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 5,
+            "name": "ipv4"
+          }
+        },
+        "protocolLevel": {
+          "status": "ok",
+          "value": {
+            "tag": "enumerated",
+            "value": 2,
+            "name": "bacnetApplication"
+          }
+        },
+        "commandValidationResult": {
+          "status": "ok",
+          "value": {
+            "tag": "constructed",
+            "value": [
+              {
+                "tag": "constructed",
+                "value": [
+                  {
+                    "tag": "date",
+                    "value": {
+                      "year": 2155,
+                      "month": 255,
+                      "day": 255,
+                      "weekday": 255
+                    }
+                  },
+                  {
+                    "tag": "time",
+                    "value": {
+                      "hour": 255,
+                      "minute": 255,
+                      "second": 255,
+                      "hundredths": 255
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "constructed",
+                "value": [
+                  {
+                    "tag": "enumerated",
+                    "value": 1,
+                    "name": "object"
+                  },
+                  {
+                    "tag": "enumerated",
+                    "value": 84,
+                    "name": "success"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   ],
-  "pollPath": "rp-per-property",
-  "pollWarnings": [],
+  "errors": [],
+  "durationMs": 4725,
+  "maxApduLengthAccepted": 1476,
   "segmentationSupported": "both",
   "servicesSupported": [
     "readProperty",
@@ -909,9 +930,17 @@
     "whoHas",
     "whoIs"
   ],
-  "target": {
-    "address": "127.0.0.1",
-    "deviceInstance": 389001,
-    "port": 47824
-  }
+  "derivedBibbs": [
+    "DM-DCC-B",
+    "DM-DDB-B",
+    "DM-DOB-B",
+    "DS-RP-B"
+  ],
+  "objectTypesSupported": [
+    "analogInput",
+    "binaryInput",
+    "device",
+    "multiStateInput",
+    "networkPort"
+  ]
 }

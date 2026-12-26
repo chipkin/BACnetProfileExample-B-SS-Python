@@ -1,7 +1,6 @@
 {
   "capabilities": {
     "maxApduLength": 1476,
-    "maxSegmentsAccepted": 16,
     "objectTypesSupported": [
       "analogInput",
       "binaryInput",
@@ -34,16 +33,16 @@
       "DM-DCC-B"
     ],
     "options": {
-      "4.2::Contains Octet String property values": "Network Port 1 IP_Address, IP_Subnet_Mask, IP_Default_Gateway and MAC_Address (OCTET STRING) are readable: main.py serves the first three through get_property_octet_string, the stack serves MAC_Address, docs/PICS.md section 7 says every listed BACnet/IP property reads as a value, and the EPICS captures them.",
-      "8.14::Supports receiving a DeviceCommunicationControl service request with an indefinite duration": "main.py device_communication_control() accepts a request without Time_Duration (use_time_duration False: \"indefinitely\")."
+      "4.2::Contains Octet String property values": "Network Port 1 IP_Address, IP_Subnet_Mask, IP_Default_Gateway and MAC_Address (OCTET STRING) are readable (docs/PICS.md section 10).",
+      "8.14::Supports receiving a DeviceCommunicationControl service request with an indefinite duration": "DeviceCommunicationControl without Time_Duration is accepted (tests/dcc_test.py).\"indefinitely\")."
     },
     "source": "operator"
   },
   "discovered": {
-    "capturedAt": "2026-10-22T11:15:51.921Z",
+    "capturedAt": "2026-12-26T02:35:28.148Z",
     "readDeviceProperties": {
-      "applicationSoftwareVersion": "1.3.0",
-      "firmwareRevision": "6.4.0.0",
+      "applicationSoftwareVersion": "2.0.0",
+      "firmwareRevision": "6.4.0",
       "modelName": "CAS BACnet Stack Example - B-SS",
       "objectName": "Chipkin Example B-SS",
       "protocolRevision": 30,
@@ -51,19 +50,12 @@
       "vendorId": 389,
       "vendorName": "Chipkin Automation Systems"
     },
-    "whoIsResults": [
-      {
-        "deviceInstance": 389001,
-        "maxApdu": 1476,
-        "segmentation": "both",
-        "vendorId": 389
-      }
-    ]
+    "whoIsResults": []
   },
   "identity": {
-    "applicationSoftwareVersion": "1.3.0",
+    "applicationSoftwareVersion": "2.0.0",
     "deviceInstance": 389001,
-    "firmwareRevision": "6.4.0.0",
+    "firmwareRevision": "6.4.0",
     "modelName": "CAS BACnet Stack Example - B-SS",
     "objectName": "Chipkin Example B-SS",
     "protocolRevision": 30,
@@ -73,7 +65,7 @@
   },
   "network": {
     "address": {
-      "ip": "127.0.0.1",
+      "ip": "127.0.0.2",
       "port": 47824
     },
     "transport": "bacnetIp"
@@ -86,9 +78,36 @@
       },
       "objectName": "Bronze",
       "properties": {
+        "covIncrement": {
+          "tag": "real",
+          "value": 0.1
+        },
+        "eventState": {
+          "name": "normal",
+          "tag": "enumerated",
+          "value": 0
+        },
         "outOfService": {
           "tag": "boolean",
           "value": false
+        },
+        "presentValue": {
+          "tag": "real",
+          "value": 24
+        },
+        "reliability": {
+          "name": "noFaultDetected",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "statusFlags": {
+          "tag": "bitString",
+          "value": [
+            false,
+            false,
+            false,
+            false
+          ]
         },
         "units": {
           "name": "degreesCelsius",
@@ -104,6 +123,11 @@
       },
       "objectName": "Emerald",
       "properties": {
+        "eventState": {
+          "name": "normal",
+          "tag": "enumerated",
+          "value": 0
+        },
         "outOfService": {
           "tag": "boolean",
           "value": false
@@ -112,6 +136,25 @@
           "name": "normal",
           "tag": "enumerated",
           "value": 0
+        },
+        "presentValue": {
+          "name": "active",
+          "tag": "enumerated",
+          "value": 1
+        },
+        "reliability": {
+          "name": "noFaultDetected",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "statusFlags": {
+          "tag": "bitString",
+          "value": [
+            false,
+            false,
+            false,
+            false
+          ]
         }
       }
     },
@@ -122,25 +165,200 @@
       },
       "objectName": "Chipkin Example B-SS",
       "properties": {
+        "apduSegmentTimeout": {
+          "tag": "unsignedInt",
+          "value": 5000
+        },
+        "apduTimeout": {
+          "tag": "unsignedInt",
+          "value": 4000
+        },
+        "applicationSoftwareVersion": {
+          "tag": "characterString",
+          "value": "2.0.0"
+        },
         "databaseRevision": {
           "tag": "unsignedInt",
           "value": 5
+        },
+        "description": {
+          "tag": "characterString",
+          "value": "Chipkin CAS BACnet Stack example - B-SS (Smart Sensor) profile. Demonstrates DS-RP-B: ReadProperty plus Who-Is/I-Am with read-only sensor objects."
+        },
+        "deviceAddressBinding": {
+          "tag": "constructed",
+          "value": []
+        },
+        "firmwareRevision": {
+          "tag": "characterString",
+          "value": "6.4.0"
         },
         "maxApduLengthAccepted": {
           "tag": "unsignedInt",
           "value": 1476
         },
+        "maxSegmentsAccepted": {
+          "tag": "unsignedInt",
+          "value": 44
+        },
+        "modelName": {
+          "tag": "characterString",
+          "value": "CAS BACnet Stack Example - B-SS"
+        },
+        "numberOfApduRetries": {
+          "tag": "unsignedInt",
+          "value": 2
+        },
+        "protocolObjectTypesSupported": {
+          "tag": "bitString",
+          "value": [
+            true,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ]
+        },
         "protocolRevision": {
           "tag": "unsignedInt",
           "value": 30
+        },
+        "protocolServicesSupported": {
+          "tag": "bitString",
+          "value": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ]
         },
         "protocolVersion": {
           "tag": "unsignedInt",
           "value": 1
         },
+        "segmentationSupported": {
+          "name": "segmentedBoth",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "systemStatus": {
+          "name": "operational",
+          "tag": "enumerated",
+          "value": 0
+        },
         "vendorIdentifier": {
           "tag": "unsignedInt",
           "value": 389
+        },
+        "vendorName": {
+          "tag": "characterString",
+          "value": "Chipkin Automation Systems"
         }
       }
     },
@@ -151,6 +369,11 @@
       },
       "objectName": "Hot Pink",
       "properties": {
+        "eventState": {
+          "name": "normal",
+          "tag": "enumerated",
+          "value": 0
+        },
         "numberOfStates": {
           "tag": "unsignedInt",
           "value": 3
@@ -158,6 +381,15 @@
         "outOfService": {
           "tag": "boolean",
           "value": false
+        },
+        "presentValue": {
+          "tag": "unsignedInt",
+          "value": 2
+        },
+        "reliability": {
+          "name": "noFaultDetected",
+          "tag": "enumerated",
+          "value": 0
         },
         "stateText": {
           "tag": "constructed",
@@ -175,6 +407,15 @@
               "value": "Auto"
             }
           ]
+        },
+        "statusFlags": {
+          "tag": "bitString",
+          "value": [
+            false,
+            false,
+            false,
+            false
+          ]
         }
       }
     },
@@ -189,6 +430,108 @@
           "tag": "unsignedInt",
           "value": 1476
         },
+        "bacnetIpMode": {
+          "name": "normal",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "bacnetIpUdpPort": {
+          "tag": "unsignedInt",
+          "value": 47824
+        },
+        "bbmdAcceptFdRegistrations": {
+          "tag": "boolean",
+          "value": false
+        },
+        "bbmdBroadcastDistributionTable": {
+          "tag": "constructed",
+          "value": []
+        },
+        "bbmdForeignDeviceTable": {
+          "tag": "constructed",
+          "value": []
+        },
+        "changesPending": {
+          "tag": "boolean",
+          "value": false
+        },
+        "command": {
+          "name": "idle",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "commandValidationResult": {
+          "tag": "constructed",
+          "value": [
+            {
+              "tag": "constructed",
+              "value": [
+                {
+                  "tag": "date",
+                  "value": {
+                    "day": 255,
+                    "month": 255,
+                    "weekday": 255,
+                    "year": 2155
+                  }
+                },
+                {
+                  "tag": "time",
+                  "value": {
+                    "hour": 255,
+                    "hundredths": 255,
+                    "minute": 255,
+                    "second": 255
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "constructed",
+              "value": [
+                {
+                  "name": "object",
+                  "tag": "enumerated",
+                  "value": 1
+                },
+                {
+                  "name": "success",
+                  "tag": "enumerated",
+                  "value": 84
+                }
+              ]
+            }
+          ]
+        },
+        "fdBbmdAddress": {
+          "tag": "constructed",
+          "value": [
+            {
+              "tag": "null"
+            },
+            {
+              "tag": "unsignedInt",
+              "value": 0
+            }
+          ]
+        },
+        "fdSubscriptionLifetime": {
+          "tag": "unsignedInt",
+          "value": 0
+        },
+        "linkSpeed": {
+          "tag": "real",
+          "value": 0
+        },
+        "networkNumber": {
+          "tag": "unsignedInt",
+          "value": 0
+        },
+        "networkNumberQuality": {
+          "name": "unknown",
+          "tag": "enumerated",
+          "value": 0
+        },
         "networkType": {
           "name": "ipv4",
           "tag": "enumerated",
@@ -202,6 +545,20 @@
           "name": "bacnetApplication",
           "tag": "enumerated",
           "value": 2
+        },
+        "reliability": {
+          "name": "noFaultDetected",
+          "tag": "enumerated",
+          "value": 0
+        },
+        "statusFlags": {
+          "tag": "bitString",
+          "value": [
+            false,
+            false,
+            false,
+            false
+          ]
         }
       }
     }
@@ -212,22 +569,16 @@
       "dataLinkOptions": "derived",
       "deviceProfile": "user-entered",
       "productDescription": "user-entered",
+      "productName": "user-entered",
       "specialFunctionality": "derived"
     },
-    "generatedAt": "2026-10-21T06:29:13.209Z",
-    "testPoints": 0
+    "generatedAt": "2026-12-26T02:35:33.917Z",
+    "modelReviewedAgainst": "2026-12-26T02:35:28.148Z",
+    "snapshotCapturedAt": "2026-12-26T02:35:28.148Z",
+    "testPoints": 4
   },
   "testDatabase": {
     "commandableTestPoints": [],
-    "deviceConfigurationScenario": {
-      "notes": "The Device object is the only object whose identity can change, and only by start-up configuration: restart the example with --deviceID <n> or --deviceName <text>. It executes no WriteProperty, so nothing changes over the network.",
-      "objectNameChangeMethod": "replaceConfiguration",
-      "safeAlternateObjectIdentifier": {
-        "instance": 389901,
-        "type": "device"
-      },
-      "safeAlternateObjectName": "Chipkin Example B-SS Alt"
-    },
     "identityMutationTestPoints": [
       {
         "notes": "The Device object is the only object whose identity can change, and only by start-up configuration: restart the example with --deviceID <n> or --deviceName <text>. It executes no WriteProperty, so nothing changes over the network.",
@@ -242,6 +593,39 @@
         "safeAlternateObjectName": "Chipkin Example B-SS Alt"
       }
     ],
+    "networkPort": {
+      "activeOne": {
+        "objectIdentifier": {
+          "instance": 1,
+          "type": "networkPort"
+        }
+      }
+    },
+    "passwords": {
+      "dcc": {
+        "password": "example"
+      }
+    },
+    "rebootWindow": {
+      "activateChangesMs": 30000,
+      "coldstartMs": 60000,
+      "warmstartMs": 30000
+    },
+    "timeouts": {
+      "apdu": 3000,
+      "reply": 1000,
+      "segment": 1000
+    },
+    "writableTestPoints": [],
+    "deviceConfigurationScenario": {
+      "notes": "The Device object is the only object whose identity can change, and only by start-up configuration: restart the example with --deviceID <n> or --deviceName <text>. It executes no WriteProperty, so nothing changes over the network.",
+      "objectNameChangeMethod": "replaceConfiguration",
+      "safeAlternateObjectIdentifier": {
+        "instance": 389901,
+        "type": "device"
+      },
+      "safeAlternateObjectName": "Chipkin Example B-SS Alt"
+    },
     "multiStateInputStateTextScenario": {
       "initialSize": 3,
       "numberOfStatesPropertyIdentifier": "numberOfStates",
@@ -251,21 +635,7 @@
       },
       "stateTextPropertyIdentifier": "stateText"
     },
-    "networkPort": {
-      "activeOne": {
-        "objectIdentifier": {
-          "instance": 1,
-          "type": "networkPort"
-        }
-      }
-    },
     "objectDeletion": "none",
-    "passwords": {},
-    "rebootWindow": {
-      "activateChangesMs": 30000,
-      "coldstartMs": 60000,
-      "warmstartMs": 30000
-    },
     "remoteWhoHasExecution": {
       "allowedResponseNpdus": [
         {
@@ -297,12 +667,21 @@
           "snet": 99
         }
       }
-    },
-    "timeouts": {
-      "apdu": 3000,
-      "reply": 1000,
-      "segment": 1000
-    },
-    "writableTestPoints": []
-  }
+    }
+  },
+  "toolDefaultFailTimes": [
+    "Notification Fail Time",
+    "Internal Processing Fail Time",
+    "Minimum ON/OFF Time",
+    "Schedule Evaluation Fail Time",
+    "External Command Fail Time",
+    "Program Object State Change Fail Time",
+    "Acknowledgement Fail Time",
+    "Slave Proxy Confirm Interval",
+    "Unconfirmed Response Fail Time",
+    "Activate Changes Fail Time",
+    "Auto Negotiation Fail Time",
+    "Foreign Device Registration Fail Time",
+    "Channel Write Fail Time"
+  ]
 }

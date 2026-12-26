@@ -39,7 +39,7 @@
     "source": "operator"
   },
   "discovered": {
-    "capturedAt": "2026-12-26T02:35:28.148Z",
+    "capturedAt": "2026-12-26T03:23:53.037Z",
     "readDeviceProperties": {
       "applicationSoftwareVersion": "2.0.0",
       "firmwareRevision": "6.4.0",
@@ -93,7 +93,7 @@
         },
         "presentValue": {
           "tag": "real",
-          "value": 24
+          "value": 24.5
         },
         "reliability": {
           "name": "noFaultDetected",
@@ -138,9 +138,9 @@
           "value": 0
         },
         "presentValue": {
-          "name": "active",
+          "name": "inactive",
           "tag": "enumerated",
-          "value": 1
+          "value": 0
         },
         "reliability": {
           "name": "noFaultDetected",
@@ -171,7 +171,7 @@
         },
         "apduTimeout": {
           "tag": "unsignedInt",
-          "value": 4000
+          "value": 10000
         },
         "applicationSoftwareVersion": {
           "tag": "characterString",
@@ -572,9 +572,9 @@
       "productName": "user-entered",
       "specialFunctionality": "derived"
     },
-    "generatedAt": "2026-12-26T02:35:33.917Z",
-    "modelReviewedAgainst": "2026-12-26T02:35:28.148Z",
-    "snapshotCapturedAt": "2026-12-26T02:35:28.148Z",
+    "generatedAt": "2026-12-26T03:23:58.767Z",
+    "modelReviewedAgainst": "2026-12-26T03:23:53.037Z",
+    "snapshotCapturedAt": "2026-12-26T03:23:53.037Z",
     "testPoints": 4
   },
   "testDatabase": {

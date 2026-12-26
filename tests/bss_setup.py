@@ -20,6 +20,7 @@ import os
 import shlex
 import shutil
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 
@@ -30,6 +31,7 @@ import wiretest  # noqa: E402  (the vendored harness at the repository root)
 
 # Match main.py (the Python port of BACnetProfileExample-B-SS-CPP's main.cpp).
 DEVICE_INSTANCE = 389001
+DEFAULT_PASSWORD = "example"   # main.py
 ANALOG_INPUT = (wiretest.OBJECT_TYPE_ANALOG_INPUT, 1)             # "Bronze"
 BINARY_INPUT = (wiretest.OBJECT_TYPE_BINARY_INPUT, 1)             # "Emerald"
 MULTI_STATE_INPUT = (wiretest.OBJECT_TYPE_MULTI_STATE_INPUT, 1)   # "Hot Pink"
@@ -87,7 +89,12 @@ def launch_command(exe):
 def start(exe, arguments, label, environment=None):
     """wiretest.start() for a `--exe` that may be a command line (launch_command)."""
     command = launch_command(exe)
-    return wiretest.start(command[0], command[1:] + list(arguments), label, environment)
+    if command[0] == sys.executable:
+        # wiretest follows links, and on Linux a virtual environment's Python is a link to the system's, which does not have
+        # the stack: tell it where this Python keeps its packages.
+        environment = {"PYTHONPATH": sysconfig.get_path("purelib"), **(environment or {})}
+    # --address 127.0.0.1: the start-up I-Am is a broadcast, and a test has no business on your network.
+    return wiretest.start(command[0], command[1:] + ["--address", "127.0.0.1"] + list(arguments), label, environment)
 
 
 def parser(description):

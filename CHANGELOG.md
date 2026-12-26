@@ -10,6 +10,28 @@ and this project adheres to
 
 ### Changed
 
+- `tests/veribacnet/`: the VeriBACnet project fits version 2.0.0. The result is in its README.md; the outdated RESULTS.md is gone.
+
+## [2.0.0] - 2026-12-25
+
+The example runs on the package `cas-bacnet-stack` 6.4.0. On the network the device has the same objects, names and behaviour.
+A client sees these differences from version 1.3.0, all from the package:
+
+- Device: `APDU_Timeout` 4000 (was 10000), `Number_Of_APDU_Retries` 2 (was 3), `Max_Segments_Accepted` 44 (was 16), `Firmware_Revision` 6.4.0 (was 6.4.0.0).
+- `COV_Increment` on the analog objects and `Reliability` on BI 1 and MSI 1 are served.
+
+### Changed
+
+- `main.py` creates a `Device` and sets its values. The callbacks, the UDP socket and the library load of version 1 are gone: the package does that.
+- The stack is installed from a package file, not built from a git submodule. The submodule is removed.
+- `--dcc-password` has the default `example`; before, there was no password.
+- `--address` chooses the IPv4 address to use.
+- `common/` 2.0.0.
+
+## [Unreleased]
+
+### Changed
+
 - Updated to CAS BACnet Stack 6.x `1cafa459` (6.4.0, 2026-12-25); no example code
   changed. The PICS Firmware Revision is now 6.4.0.0.
 - **VeriBACnet project** refreshed on stack 6.4.0: 52 tests selected, was 43. The run on 2026-12-25 (VeriBACnet 0.22.0, unattended): 35 PASS, 17 SKIP, 0 FAIL.

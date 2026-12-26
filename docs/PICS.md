@@ -1,14 +1,10 @@
 # BACnet Protocol Implementation Conformance Statement (PICS)
 
-For the **BACnet B-SS (Smart Sensor) Python example** -
-see [README.md](../README.md).
+For the **BACnet B-SS (Smart Sensor) Python example** - see [README.md](../README.md).
 
-> This is the PICS **for the example as shipped**. It describes a tutorial
-> device announcing itself as a Chipkin demo, not a product. When you turn this
-> example into your own device, this document is one of the things you rewrite:
-> the vendor, model and version rows all come from the
-> `CHANGE ALL OF THIS BEFORE YOU SHIP` block at the top of `main.py`. The
-> example has **not** been submitted for BTL certification.
+> This describes the example as shipped: a tutorial device that announces itself as a Chipkin demo, not a product. Rewrite it
+> when you make your own device. The vendor, model and version rows come from the `CHANGE ALL OF THIS BEFORE YOU SHIP`
+> block at the top of `main.py`. The example has **not** been submitted for BTL certification.
 
 ## 1. Product description
 
@@ -18,220 +14,95 @@ see [README.md](../README.md).
 | **Vendor Identifier** | 389 |
 | **Product Name** | CAS BACnet Stack Example - B-SS (Python) |
 | **Product Model Number** | CAS BACnet Stack Example - B-SS |
-| **Application Software Version** | 1.3.0 |
-| **Firmware Revision** | 6.4.0.0 (the CAS BACnet Stack version) |
+| **Application Software Version** | 2.0.0 |
+| **Firmware Revision** | 6.4.0 (the CAS BACnet Stack version) |
 | **BACnet Protocol Version** | 1 |
 | **BACnet Protocol Revision** | 30 |
 
-**Product Description:** a minimal read-only BACnet/IP sensing device built on
-the CAS BACnet Stack. It presents three sensor objects (Analog Input, Binary
-Input, Multi-State Input) whose readings follow a sensor Simulation, answers
-ReadProperty for every required property of every object, reports a broken
-sensor through Analog Input 1's Reliability and the FAULT bit of Status_Flags,
-and is discoverable by Who-Is / I-Am and Who-Has / I-Have. It also executes
-DeviceCommunicationControl, an extra B-SS does not require. It is a tutorial for
-implementers of the B-SS profile.
+**Product Description:** a read-only BACnet/IP sensing device. Its three inputs follow a sensor simulation; a broken sensor shows as Reliability and the FAULT flag of Analog Input 1. It also executes DeviceCommunicationControl, an extra that B-SS does not require.
 
-## 2. BACnet standardized device profile (Annex L)
+## 2. BACnet standardized device profile
 
-**B-SS - BACnet Smart Sensor.**
+**B-SS**, clause L.4.5 of ANSI/ASHRAE 135-2024. The device claims this one profile.
 
-This device claims exactly one profile. Because the B-SS requirements are a
-superset of B-GENERAL's, a conformant B-SS device also satisfies **B-GENERAL**
-(Annex L.8); that is subsumption, not a second claim.
-
-## 3. BIBBs supported (Annex K)
+## 3. BIBBs supported
 
 | BIBB | Description |
 |---|---|
-| DS-RP-B | Data Sharing - ReadProperty - B |
-| DM-DDB-B | Device Management - Dynamic Device Binding - B |
-| DM-DOB-B | Device Management - Dynamic Object Binding - B |
-| DM-DCC-B | Device Management - DeviceCommunicationControl - B (supported; extra, not required by B-SS) |
-
-No other BIBBs are supported. In particular this device does **not** support
-DS-WP-B (WriteProperty), DS-RPM-B (ReadPropertyMultiple), DS-COV-B, any alarm
-and event (AE-*) BIBB, scheduling (SCHED-*), trending (T-*), or
-DM-RD-B (ReinitializeDevice).
+| [DS-RP-B](https://bacnetstack.com/documentation/bibbs/ds-rp-b/) | Answers ReadProperty |
+| [DM-DDB-B](https://bacnetstack.com/documentation/bibbs/dm-ddb-b/) | Answers Who-Is with I-Am |
+| [DM-DOB-B](https://bacnetstack.com/documentation/bibbs/dm-dob-b/) | Answers Who-Has with I-Have |
+| [DM-DCC-B](https://bacnetstack.com/documentation/bibbs/dm-dcc-b/) | DeviceCommunicationControl: an **extra** that a B-SS does not need |
 
 ## 4. Application services supported
 
-| Service | Initiate | Execute |
-|---|:---:|:---:|
-| ReadProperty | no | **yes** |
-| Who-Is | no | **yes** |
-| I-Am | **yes** | - |
-| Who-Has | no | **yes** |
-| I-Have | **yes** | - |
-| DeviceCommunicationControl (extra, not required by B-SS) | no | **yes** - with an optional password, set at start-up with `--dcc-password` (none by default). The deprecated DISABLE is refused with `service-request-denied`. |
+| Service | Notes |
+|---|---|
+| ReadProperty | |
+| Who-Is / I-Am | Also broadcasts one I-Am at start-up. |
+| Who-Has / I-Have | |
+| DeviceCommunicationControl | The extra. It requires the password. |
 
-An unsolicited I-Am is broadcast to the local subnet at start-up, as well as in
-response to Who-Is.
+Every other confirmed service, WriteProperty included, is rejected as unrecognized: a B-SS is read-only.
 
-Any other confirmed service - including WriteProperty - is rejected. That
-rejection is part of the profile boundary, not a limitation to work around:
-there is no `BACnetStack_RegisterCallbackSetProperty*` registration anywhere in
-this example, so the stack has nothing to consult for a write and refuses it on
-its own.
+Services the device initiates: I-Am, I-Have.
+
+The deprecated value `disable` of DeviceCommunicationControl is refused with `service-request-denied`.
 
 ## 5. Segmentation capability
 
-Segmentation is **supported in both directions**
-(`Segmentation_Supported` = `segmented-both`), by the stack: at `6.x` @
-`1e7dffe2b` the customer build (the stack's CMake defaults,
-`STACK_OPTION_TARGET_FULL`) compiles `STACK_OPTION_SEGMENTATION` in (stack
-#2992), and this example keeps the stack's defaults - `Max_Segments_Accepted`
-16 and `APDU_Segment_Timeout` 5000 ms. Table 12-13 footnote 1: "These
-properties are required if, and shall be present only if, segmentation of any
-kind is supported" - they are not rows in section 11 because its generator
-lists only unconditionally required properties. `Max_APDU_Length_Accepted` is
-1476 octets, the BACnet/IP maximum.
+Segmented requests and segmented responses are both supported (`Segmentation_Supported` = `segmented-both`), up to 44 segments.
+`Max_APDU_Length_Accepted` is 1476.
 
-## 6. Standard object types supported
+## 6. Data link layer options
 
-No object is dynamically creatable or deletable, and no property of any object
-is writable.
+**BACnet/IP**, UDP port 47808 by default, `--port` to change it. The example is no BBMD and does not register as a foreign device.
 
-| Object type | Instance | Object_Name | Optional properties supported |
-|---|:---:|---|---|
-| Device | 389001 | Chipkin Example B-SS | Description |
-| Analog Input | 1 | Bronze | Reliability |
-| Binary Input | 1 | Emerald | - |
-| Multi-State Input | 1 | Hot Pink | State_Text |
-| Network Port | 1 | Vermilion | - |
+## 7. Device address binding
 
-The device instance is configurable at start-up with `--deviceID`, and the
-Device's Object_Name with `--deviceName` (BACnet requires both to be
-configurable, cl. 12.1.1.3 and 12.1.1.4). Changing either means restarting
-the device; neither is writable over the network. The table shows the
-defaults.
+None needed: the device initiates no request to another device.
 
-## 7. Data link layer options
+## 8. Networking options
 
-**BACnet/IP (Annex J)**, UDP port 47808 (0xBAC0) by default, configurable at run
-time with `--port`.
+None: the device is not a router.
 
-BBMD is not supported, Foreign Device registration is not supported, and
-BACnet/SC, MS/TP, Ethernet (Annex H) and PTP are not supported.
+## 9. Character sets supported
 
-The stack's Network Port object still lists its BACnet/IP properties in
-`Property_List` - including `IP_DNS_Server`, `FD_BBMD_Address` and
-`FD_Subscription_Lifetime` - and every one of them reads as a value
-(`FD_BBMD_Address` is a Null host, port 0: no BBMD configured). The Wire Tests
-read every listed property of every object.
+UTF-8.
 
-## 8. Device address binding
+## 10. Objects and properties
 
-Static device binding is **not supported**. The device answers Who-Is/Who-Has
-and does not initiate any confirmed request, so it never needs to bind a peer.
+No object can be created or deleted over the network. The instance and the `Object_Name` of the Device object are set at start-up
+with `--deviceID` and `--deviceName`.
 
-## 9. Networking options
+The lists below were read from the running example with a BACnet client. The writable properties are those whose write the example accepted.
 
-None. The device is not a router, not a BBMD, and does not register as a foreign
-device.
+### Analog Input 1 "Bronze"
 
-## 10. Character sets supported
+Object_Identifier, Object_Name, Object_Type, COV_Increment, Event_State, Out_Of_Service, Present_Value, Reliability, Status_Flags, Units, Property_List.
 
-UTF-8 (ANSI X3.4). Supporting a character set does not imply the device can
-handle data in all character sets.
+Writable: none.
 
-## 11. Objects and properties
+### Binary Input 1 "Emerald"
 
-<!-- OBJECTS-PROPERTIES:BEGIN (generated by tools/gen-objects-properties.py from docs/objects.json - do not edit here) -->
-Every object this example creates, and every REQUIRED property of each (per ANSI/ASHRAE 135-2024 clause 12 and the CAS BACnet Stack's property profiles), plus the optional properties the example turns on. **Served by** says who answers a ReadProperty: the **stack** generates it, or the **app** serves it from a `get_property_*` callback in `main.py`. A ⚠ row is a required property the app does not serve and the stack would fill with a default - that is a defect, not a feature.
+Object_Identifier, Object_Name, Object_Type, Event_State, Out_Of_Service, Polarity, Present_Value, Reliability, Status_Flags, Property_List.
 
-### Device 389001 "Chipkin Example B-SS" - the device itself; the instance is configurable with --deviceID and the Object_Name with --deviceName (both at start-up; the heading shows the defaults). The stack rows are device-wide facts only the stack knows - the protocol version and revision it implements, the services and object types it was configured with, the live object list and address-binding table, and Database_Revision, which the stack starts at 0 and increments for each object added at start-up: it reads 5 (the Device and its four objects) and stays 5, because nothing creates, deletes or renames an object afterwards. The accepted rows are the stack's configured defaults for APDU limits, segmentation and system status; an application that answered them from its own constants could contradict the stack, so this example does not
+Writable: none.
 
-| Property | Datatype | Served by | Writable |
-|---|---|---|:---:|
-| Object_Identifier | BACnetObjectIdentifier | stack | no |
-| Object_Name | CharacterString | app | no |
-| Object_Type | BACnetObjectType | stack | no |
-| System_Status | BACnetDeviceStatus | stack default, accepted (Generic Enumerated default: `0`) | no |
-| Vendor_Name | CharacterString | app | no |
-| Vendor_Identifier | Unsigned16 | app | no |
-| Model_Name | CharacterString | app | no |
-| Firmware_Revision | CharacterString | app | no |
-| Application_Software_Version | CharacterString | app | no |
-| Description *(optional, enabled)* | CharacterString | app | no |
-| Protocol_Version | Unsigned | stack | no |
-| Protocol_Revision | Unsigned | stack | no |
-| Protocol_Services_Supported | BACnetServicesSupported | stack | no |
-| Protocol_Object_Types_Supported | BACnetObjectTypesSupported | stack | no |
-| Object_List | BACnetARRAY[N] of BACnetObjectIdentifier | stack | no |
-| Max_APDU_Length_Accepted | Unsigned | stack default, accepted (`CAS_BACNET_DEVICE_DEFAULT_MAX_APDU_LENGTH_ACCEPTED`) | no |
-| Segmentation_Supported | BACnetSegmentation | stack default, accepted (`BACnetSegmentation::segmentedBoth` with `STACK_OPTION_SEGME) | no |
-| APDU_Timeout | Unsigned | stack default, accepted (`CAS_BACNET_DEVICE_DEFAULT_APDU_TIMEOUT`) | no |
-| Number_Of_APDU_Retries | Unsigned | stack default, accepted (`CAS_BACNET_DEVICE_DEFAULT_NUMBER_OF_APDU_RETRIES`) | no |
-| Device_Address_Binding | BACnetLIST of BACnetAddressBinding | stack | no |
-| Database_Revision | Unsigned | stack | no |
-| Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
+### Device 389001 "Chipkin Example B-SS"
 
-### Analog Input 1 "Bronze" - REAL, degrees Celsius; the sensor Simulation ramps it 18.0 .. 26.0 at 0.5 C a second. Reliability reads no-fault-detected, or open-loop while the simulated sensor wire is broken; the stack derives Status_Flags FAULT from it
+Object_Identifier, Object_Name, Object_Type, APDU_Segment_Timeout, APDU_Timeout, Application_Software_Version, Description, Device_Address_Binding, Firmware_Revision, Max_APDU_Length_Accepted, Model_Name, Number_Of_APDU_Retries, Object_List, Protocol_Object_Types_Supported, Protocol_Services_Supported, Protocol_Version, Segmentation_Supported, System_Status, Vendor_Identifier, Vendor_Name, Protocol_Revision, Database_Revision, Max_Segments_Accepted, Property_List.
 
-| Property | Datatype | Served by | Writable |
-|---|---|---|:---:|
-| Object_Identifier | BACnetObjectIdentifier | stack | no |
-| Object_Name | CharacterString | app | no |
-| Object_Type | BACnetObjectType | stack | no |
-| Present_Value | Real | app | no |
-| Status_Flags | BACnetStatusFlags | stack | no |
-| Event_State | BACnetEventState | stack default, accepted (Generic Enumerated default: `0`) | no |
-| Reliability *(optional, enabled)* | BACnetReliability | app | no |
-| Out_Of_Service | Boolean | app | no |
-| Units | BACnetEngineeringUnits | app | no |
-| Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
+Writable: none.
 
-### Binary Input 1 "Emerald" - the sensor Simulation toggles it every 3 s, starting inactive
+### Multi State Input 1 "Hot Pink"
 
-| Property | Datatype | Served by | Writable |
-|---|---|---|:---:|
-| Object_Identifier | BACnetObjectIdentifier | stack | no |
-| Object_Name | CharacterString | app | no |
-| Object_Type | BACnetObjectType | stack | no |
-| Present_Value | BACnetBinaryPV | app | no |
-| Status_Flags | BACnetStatusFlags | stack | no |
-| Event_State | BACnetEventState | stack default, accepted (Generic Enumerated default: `0`) | no |
-| Out_Of_Service | Boolean | app | no |
-| Polarity | BACnetPolarity | app | no |
-| Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
+Object_Identifier, Object_Name, Object_Type, Event_State, Number_Of_States, Out_Of_Service, Present_Value, Reliability, State_Text, Status_Flags, Property_List.
 
-### Multi-state Input 1 "Hot Pink" - 3 states: On, Off, Auto; the sensor Simulation steps 1 -> 2 -> 3 -> 1 every 4 s
+Writable: none.
 
-| Property | Datatype | Served by | Writable |
-|---|---|---|:---:|
-| Object_Identifier | BACnetObjectIdentifier | stack | no |
-| Object_Name | CharacterString | app | no |
-| Object_Type | BACnetObjectType | stack | no |
-| Present_Value | Unsigned | app | no |
-| Status_Flags | BACnetStatusFlags | stack | no |
-| Event_State | BACnetEventState | stack default, accepted (Generic Enumerated default: `0`) | no |
-| Out_Of_Service | Boolean | app | no |
-| Number_Of_States | Unsigned | app | no |
-| State_Text *(optional, enabled)* | BACnetARRAY[N] of CharacterString | app | no |
-| Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
+### Network Port 1 "Vermilion"
 
-### Network Port 1 "Vermilion" - BACnet/IP; Network_Type and Protocol_Level are set from BACnetStack_AddNetworkPortObject()'s arguments (IPv4, BACnet Application) at start-up, not a GetProperty callback like the object's other app-served rows; Changes_Pending is likewise computed and answered natively by the stack's Network Port object. Reliability has no fault condition this example detects, so it is accepted at the generic default (normal)
+Object_Identifier, Object_Name, Object_Type, Out_Of_Service, Reliability, Status_Flags, APDU_Length, IP_Address, IP_Default_Gateway, IP_DNS_Server, BACnet_IP_Mode, IP_Subnet_Mask, BACnet_IP_UDP_Port, BBMD_Accept_FD_Registrations, BBMD_Broadcast_Distribution_Table, BBMD_Foreign_Device_Table, Changes_Pending, Command, FD_BBMD_Address, FD_Subscription_Lifetime, Link_Speed, MAC_Address, Network_Number, Network_Number_Quality, Network_Type, Protocol_Level, Command_Validation_Result, Property_List.
 
-| Property | Datatype | Served by | Writable |
-|---|---|---|:---:|
-| Object_Identifier | BACnetObjectIdentifier | stack | no |
-| Object_Name | CharacterString | app | no |
-| Object_Type | BACnetObjectType | stack | no |
-| Status_Flags | BACnetStatusFlags | stack | no |
-| Reliability | BACnetReliability | stack default, accepted (Generic Enumerated default: `0`) | no |
-| Out_Of_Service | Boolean | app | no |
-| Network_Type | BACnetNetworkType | app | no |
-| Protocol_Level | BACnetProtocolLevel | app | no |
-| Changes_Pending | Boolean | app | no |
-| Property_List | BACnetARRAY[N] of BACnetPropertyIdentifier | stack | no |
-
-<!-- OBJECTS-PROPERTIES:END -->
-
-## 12. References
-
-- ANSI/ASHRAE Standard 135-2024, Annex A (PICS template), Annex K (BIBBs),
-  Annex L (device profiles), Clause 12 (object types).
-- [README.md](../README.md) - what this example is and how to build it.
-- [TUTORIAL.md](../TUTORIAL.md) - how to extend it, and how to keep this
-  document honest when you do.
+Writable: none.

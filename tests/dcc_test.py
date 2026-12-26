@@ -20,12 +20,10 @@ the test to watch stop. What it checks is what a management station sees:
     1. When it fails: DISABLE_INITIATION with a wrong password, and with none ->
        SECURITY / PASSWORD_FAILURE each time; the deprecated DISABLE with the right
        password -> SERVICES / SERVICE_REQUEST_DENIED. The sensor still answers.
-    2. DISABLE_INITIATION with the right password -> SimpleACK, and the console says
-       so; a ReadProperty and a Who-Is are still answered ("disable initiation", not
+    2. DISABLE_INITIATION with the right password -> SimpleACK; a ReadProperty and a Who-Is are still answered ("disable initiation", not
        "disable").
     3. ENABLE with the right password -> SimpleACK; the sensor answers as before.
-    4. Started without --dcc-password, the sensor requires none: a request with no
-       password is accepted.
+    4. Started without --dcc-password, the example's documented default password is accepted.
 
 Exit code 0 = every check passed.
 """
@@ -71,7 +69,6 @@ def with_password(args, sensor):
         # 2. Disable initiation: still answering.
         answer = dcc(sensor, alarm.DCC_DISABLE_INITIATION, PASSWORD)
         record("DISABLE_INITIATION with the right password -> SimpleACK", answer.acked, answer.describe())
-        record("... the console shows the request", "DeviceCommunicationControl: disable-initiation" in example.output())
         record("... a ReadProperty is still answered", answers(sensor))
         record("... a Who-Is is still answered with an I-Am (cl. 16.1.2 exempts it)",
                sensor.client.who_is(sensor.port, setup.DEVICE_INSTANCE, attempts=3, timeout=1.0) is not None)
@@ -79,7 +76,6 @@ def with_password(args, sensor):
         # 3. Enable.
         answer = dcc(sensor, alarm.DCC_ENABLE, PASSWORD)
         record("ENABLE with the right password -> SimpleACK", answer.acked, answer.describe())
-        record("... the console shows the request", "DeviceCommunicationControl: enable" in example.output())
         record("... and the sensor answers a ReadProperty", answers(sensor))
     finally:
         example.stop()
@@ -87,11 +83,11 @@ def with_password(args, sensor):
             example.keep_log()
 
 
-def without_password(args, sensor):
+def default_password(args, sensor):
     example = setup.start_sensor(args)
     try:
-        answer = dcc(sensor, alarm.DCC_ENABLE)
-        record("Started without --dcc-password: ENABLE with no password -> SimpleACK (none required)",
+        answer = dcc(sensor, alarm.DCC_ENABLE, setup.DEFAULT_PASSWORD)
+        record("Started without --dcc-password: ENABLE with the documented default password -> SimpleACK",
                answer.acked, answer.describe())
     finally:
         example.stop()
@@ -104,7 +100,7 @@ def main():
     sensor = setup.Sensor(args)
     try:
         with_password(args, sensor)
-        without_password(args, sensor)
+        default_password(args, sensor)
     finally:
         sensor.close()
     return wiretest.summary()

@@ -17,7 +17,7 @@ and this project adheres to
 The example runs on the package `cas-bacnet-stack` 6.4.0. On the network the device has the same objects, names and behaviour.
 A client sees these differences from version 1.3.0, all from the package:
 
-- Device: `APDU_Timeout` 4000 (was 10000), `Number_Of_APDU_Retries` 2 (was 3), `Max_Segments_Accepted` 44 (was 16), `Firmware_Revision` 6.4.0 (was 6.4.0.0).
+- Device: `Number_Of_APDU_Retries` 2 (was 3), `Max_Segments_Accepted` 44 (was 16), `Firmware_Revision` 6.4.0 (was 6.4.0.0).
 - `COV_Increment` on the analog objects and `Reliability` on BI 1 and MSI 1 are served.
 
 ### Changed

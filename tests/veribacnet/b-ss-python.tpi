@@ -113,7 +113,7 @@ object-identifier: (device, 389001)
 object-name: "Chipkin Example B-SS"
 object-type: DEVICE
 apdu-segment-timeout: 5000
-apdu-timeout: 4000
+apdu-timeout: 10000
 application-software-version: "2.0.0"
 description: "Chipkin CAS BACnet Stack example - B-SS (Smart Sensor) profile. Demonstrates DS-RP-B: ReadProperty plus Who-Is/I-Am with read-only sensor objects."
 device-address-binding: ?

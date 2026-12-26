@@ -130,7 +130,7 @@
     "timeouts": {
       "provenance": "captured",
       "value": {
-        "apdu": 4000,
+        "apdu": 10000,
         "reply": 1000,
         "segment": 1000
       }
@@ -175,7 +175,7 @@
       ]
     }
   },
-  "snapshotCapturedAt": "2026-12-26T02:35:28.148Z",
+  "snapshotCapturedAt": "2026-12-26T03:23:53.037Z",
   "testPoints": [
     {
       "included": false,
@@ -226,5 +226,5 @@
       "writePriority": 16
     }
   ],
-  "updatedAt": "2026-12-26T02:35:33.917Z"
+  "updatedAt": "2026-12-26T03:23:58.767Z"
 }

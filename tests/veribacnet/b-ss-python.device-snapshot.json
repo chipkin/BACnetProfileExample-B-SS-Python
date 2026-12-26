@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-26T02:35:28.148Z",
+  "capturedAt": "2026-12-26T03:23:53.037Z",
   "target": {
     "address": "127.0.0.2",
     "port": 47824,
@@ -78,7 +78,7 @@
           "status": "ok",
           "value": {
             "tag": "real",
-            "value": 24
+            "value": 24.5
           }
         },
         "reliability": {
@@ -169,8 +169,8 @@
           "status": "ok",
           "value": {
             "tag": "enumerated",
-            "value": 1,
-            "name": "active"
+            "value": 0,
+            "name": "inactive"
           }
         },
         "reliability": {
@@ -251,7 +251,7 @@
           "status": "ok",
           "value": {
             "tag": "unsignedInt",
-            "value": 4000
+            "value": 10000
           }
         },
         "applicationSoftwareVersion": {
@@ -919,7 +919,7 @@
     }
   ],
   "errors": [],
-  "durationMs": 4725,
+  "durationMs": 4687,
   "maxApduLengthAccepted": 1476,
   "segmentationSupported": "both",
   "servicesSupported": [
